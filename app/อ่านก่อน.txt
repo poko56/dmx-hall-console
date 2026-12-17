@@ -1,0 +1,6 @@
+﻿DMX Hall Console — วิธีติดตั้ง
+1. ดับเบิลคลิก "ติดตั้ง (Install).bat"
+2. เปิดจากไอคอน "DMX Hall Console" บนเดสก์ท็อป หรือเมนู Start
+ถอนการติดตั้ง: เมนู Start > DMX Hall Console > Uninstall DMX Hall Console
+ต้องมี Microsoft Edge หรือ Google Chrome (รองรับจอยและการเชื่อมต่อ Arduino)
+โหมด "Arduino จำลอง" ต้องต่ออินเทอร์เน็ต ส่วนการคุมไฟปกติใช้แบบออฟไลน์ได้

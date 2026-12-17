@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Stage Light Simulator (Gamepad)</title>
+<style>
+  html,body{margin:0;height:100%;background:#050508;color:#ddd;font:14px system-ui,sans-serif;overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh}
+  #ui{position:fixed;top:10px;left:10px;background:#000a;border:1px solid #333;border-radius:8px;padding:10px 12px;max-width:290px}
+  #ui h3{margin:0 0 6px;font-size:14px}
+  #status{font-size:12px;color:#8f8;margin-bottom:8px}
+  table{border-collapse:collapse;width:100%}
+  td{padding:2px 4px;font-size:12px}
+  button{background:#222;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 8px;cursor:pointer;font-size:12px}
+  button.listen{background:#a60;border-color:#fa0}
+  #hint{margin-top:8px;font-size:11px;color:#999;line-height:1.5}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h3>Stage Light Simulator</h3>
+  <div id="status">ยังไม่พบจอย — เสียบจอยแล้วกดปุ่มใดก็ได้ 1 ครั้ง</div>
+  <table id="map"></table>
+  <div id="hint">
+    ก้านซ้าย = ส่าย/เงยหัวไฟ (pan/tilt) · ก้านขวา = ความสว่าง/ความกว้างลำแสง<br>
+    กด "ตั้งปุ่ม" แล้วกดปุ่มจอยที่ต้องการ · ไม่มีจอย: ใช้คีย์บอร์ด Q W E R T Y U I, ลูกศร = pan/tilt
+  </div>
+</div>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+function resize(){ cv.width = innerWidth; cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+// ---------- actions & mapping ----------
+const ACTIONS = [
+  {id:'strobeFast', label:'สโตรบเร็ว',  def:5,  key:'q'},   // R1
+  {id:'strobeSlow', label:'สโตรบช้า',   def:7,  key:'w'},   // R2
+  {id:'red',        label:'สีแดง',      def:1,  key:'e'},   // circle
+  {id:'green',      label:'สีเขียว',    def:0,  key:'r'},   // cross
+  {id:'blue',       label:'สีน้ำเงิน',  def:2,  key:'t'},   // square
+  {id:'amber',      label:'สีเหลือง',   def:3,  key:'y'},   // triangle
+  {id:'blackout',   label:'ดับไฟ (ค้าง)',def:4, key:'u'},   // L1
+  {id:'auto',       label:'เคลื่อนที่อัตโนมัติ', def:6, key:'i'}, // L2
+];
+let mapping = JSON.parse(localStorage.getItem('stageMap') || 'null') || Object.fromEntries(ACTIONS.map(a=>[a.id,a.def]));
+let listening = null;
+const BTN_NAMES = ['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→','PS'];
+
+function buildTable(){
+  const t = document.getElementById('map'); t.innerHTML='';
+  for(const a of ACTIONS){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${a.label}</td><td>${BTN_NAMES[mapping[a.id]] ?? mapping[a.id]}</td><td></td>`;
+    const b = document.createElement('button');
+    b.textContent = listening===a.id ? 'กดปุ่ม…' : 'ตั้งปุ่ม';
+    if(listening===a.id) b.className='listen';
+    b.onclick = ()=>{ listening = a.id; buildTable(); };
+    tr.children[2].appendChild(b); t.appendChild(tr);
+  }
+}
+buildTable();
+
+// ---------- input state ----------
+const keys = {};
+addEventListener('keydown', e=>{ keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup',   e=>{ keys[e.key.toLowerCase()] = false; });
+let prevPressed = [];
+let pad = null;
+addEventListener('gamepadconnected', e=>{
+  document.getElementById('status').textContent = 'เชื่อมต่อแล้ว: ' + e.gamepad.id.slice(0,40);
+});
+
+function readInput(){
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  pad = pads[0] || null;
+  const st = {held:{}, lx:0, ly:0, rx:0, ry:0};
+  const pressed = pad ? pad.buttons.map(b=>b.pressed) : [];
+  if(pad){
+    const dz = v => Math.abs(v)<0.12 ? 0 : v;
+    st.lx = dz(pad.axes[0]); st.ly = dz(pad.axes[1]);
+    st.rx = dz(pad.axes[2]); st.ry = dz(pad.axes[3]);
+    // while listening, grab the next newly pressed button
+    if(listening){
+      for(let i=0;i<pressed.length;i++){
+        if(pressed[i] && !prevPressed[i]){ mapping[listening]=i; listening=null;
+          localStorage.setItem('stageMap', JSON.stringify(mapping)); buildTable(); break; }
+      }
+    }
+    for(const a of ACTIONS) st.held[a.id] = !!pressed[mapping[a.id]];
+  }
+  prevPressed = pressed;
+  for(const a of ACTIONS) if(keys[a.key]) st.held[a.id] = true;
+  if(keys['arrowleft'])  st.lx = -1; if(keys['arrowright']) st.lx = 1;
+  if(keys['arrowup'])    st.ly = -1; if(keys['arrowdown'])  st.ly = 1;
+  return st;
+}
+
+// ---------- fixtures ----------
+const N = 4;
+let pan = 0, tilt = 0, autoT = 0, intensity = 0.9, spread = 0.12;
+let color = [255,255,255];
+const COLORS = {red:[255,30,30], green:[40,255,80], blue:[50,90,255], amber:[255,190,30]};
+let strobePhase = 0, last = performance.now();
+
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const s = readInput();
+
+  // movement
+  if(s.held.auto){ autoT += dt; pan = Math.sin(autoT*1.3); tilt = Math.cos(autoT*0.9)*0.7; }
+  else { pan += (s.lx - pan)*Math.min(1,dt*6); tilt += (s.ly*0.8 - tilt)*Math.min(1,dt*6); }
+  intensity = Math.min(1, Math.max(0.15, intensity - s.ry*dt*0.8));
+  spread    = Math.min(0.3, Math.max(0.04, spread + s.rx*dt*0.2));
+
+  for(const k of Object.keys(COLORS)) if(s.held[k]) color = COLORS[k];
+
+  // strobe: fast ~14Hz, slow ~5Hz
+  let on = true;
+  const f = s.held.strobeFast ? 14 : s.held.strobeSlow ? 5 : 0;
+  if(f){ strobePhase += dt*f; on = (strobePhase % 1) < 0.5; } else strobePhase = 0;
+  if(s.held.blackout) on = false;
+
+  draw(on);
+  requestAnimationFrame(frame);
+}
+
+function draw(on){
+  const W = cv.width, H = cv.height;
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#05050a'; g.fillRect(0,0,W,H);
+  // floor
+  const fy = H*0.72;
+  const fl = g.createLinearGradient(0,fy,0,H); fl.addColorStop(0,'#14141c'); fl.addColorStop(1,'#07070b');
+  g.fillStyle = fl; g.fillRect(0,fy,W,H-fy);
+
+  const [r,gc,b] = color;
+  for(let i=0;i<N;i++){
+    const ox = W*(0.2 + 0.6*i/(N-1)), oy = H*0.08;
+    // target point on floor from pan/tilt (each fixture offset a bit for a fan effect)
+    const fan = (i-(N-1)/2)*0.15;
+    const tx = W*0.5 + (pan + fan)*W*0.38;
+    const ty = fy + (tilt+0.8)*H*0.12;
+    // fixture body
+    g.fillStyle = '#222'; g.fillRect(ox-14,oy-12,28,16);
+    g.beginPath(); g.arc(ox,oy+6,10,0,7); g.fillStyle='#333'; g.fill();
+    if(!on) continue;
+    // beam
+    const ang = Math.atan2(ty-oy, tx-ox), len = Math.hypot(tx-ox,ty-oy);
+    const w = len*spread;
+    const nx = -Math.sin(ang), ny = Math.cos(ang);
+    const grad = g.createLinearGradient(ox,oy,tx,ty);
+    grad.addColorStop(0, `rgba(${r},${gc},${b},${0.55*intensity})`);
+    grad.addColorStop(1, `rgba(${r},${gc},${b},${0.12*intensity})`);
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = grad;
+    g.beginPath(); g.moveTo(ox,oy+6);
+    g.lineTo(tx+nx*w, ty+ny*w); g.lineTo(tx-nx*w, ty-ny*w); g.closePath(); g.fill();
+    // floor spot
+    const rg = g.createRadialGradient(tx,ty,0,tx,ty,w*1.3);
+    rg.addColorStop(0, `rgba(${r},${gc},${b},${0.9*intensity})`);
+    rg.addColorStop(1, `rgba(${r},${gc},${b},0)`);
+    g.fillStyle = rg; g.beginPath(); g.ellipse(tx,ty,w*1.3,w*0.45,0,0,7); g.fill();
+    // lens glow
+    const lg = g.createRadialGradient(ox,oy+6,0,ox,oy+6,26);
+    lg.addColorStop(0, `rgba(${r},${gc},${b},${intensity})`); lg.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle = lg; g.fillRect(ox-30,oy-24,60,60);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Hall Light Simulator – 41 ดวง / 16 UNIT</title>
+<style>
+  html,body{margin:0;height:100%;background:#04040a;color:#ddd;font:13px system-ui,sans-serif;overflow:hidden}
+  #c{display:block;width:100vw;height:100vh}
+  #ui{position:fixed;top:8px;left:8px;background:#000b;border:1px solid #333;border-radius:8px;padding:6px 10px;width:280px;max-height:calc(100vh - 90px);overflow:auto;z-index:5}
+  #unitEd{position:fixed;left:8px;top:46px;bottom:78px;width:300px;overflow:auto;background:#000d;border:1px solid #444;border-radius:8px;padding:8px 10px;font-size:12px}
+  #edTitle{font-weight:700;color:#fff;margin-bottom:4px}
+  .sec{font-size:10px;letter-spacing:1.5px;color:#fb0;margin:10px 0 4px;border-top:1px solid #333;padding-top:6px;font-weight:700}
+  .sec.first{margin-top:0;border-top:none;padding-top:0}
+  .grpRow{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
+  .grpRow button{font-size:11px;padding:2px 6px}
+  #unitEd input[type=number]{width:50px;background:#111;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
+  #unitEd select{background:#111;color:#eee;border:1px solid #555;border-radius:4px;padding:2px;flex:1;min-width:0}
+  button.go{background:#1b5e20;border-color:#4caf50;font-weight:700;flex:1;padding:5px}
+  button.rec{background:#5d1010;border-color:#e53935}
+  #cueList{max-height:150px;overflow:auto;border:1px solid #333;border-radius:4px;margin-top:4px}
+  .cue{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer;border-bottom:1px solid #222}
+  .cue:hover{background:#1a1a1a}
+  .cue.cur{background:#3a2f00}
+  .cn{color:#fb0;width:18px}.cname{flex:1}.cf{color:#888}
+  .cue button{padding:0 5px;font-size:10px}
+  .cueEmpty{color:#777;padding:6px;font-size:11px}
+  #fxState{color:#9cf;font-size:11px;min-height:14px}
+  .edRow{display:flex;align-items:center;gap:6px;margin:5px 0}
+  .edRow label{width:74px;color:#bbb}
+  .edRow input[type=range]{flex:1}
+  .edRow input[type=color]{width:42px;height:26px;border:1px solid #555;background:#111;padding:0;cursor:pointer}
+  .edVal{width:36px;text-align:right;color:#ddd}
+  #edPresets{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px 80px}
+  .pre{width:18px;height:18px;border-radius:50%;border:1px solid #666;cursor:pointer}
+  #edNote{color:#9ab;font-size:11px;line-height:1.45;min-height:14px}
+  #aimNote{color:#9ab;font-size:11px;line-height:1.45;min-height:14px}
+  button.aimOn{background:#a60;border-color:#fa0;color:#fff;font-weight:700}
+  #edHint{color:#778;font-size:11px;line-height:1.45;margin-top:4px;border-top:1px solid #333;padding-top:4px}
+  summary{cursor:pointer;font-weight:600}
+  #status{font-size:12px;color:#8f8;margin:6px 0}
+  table{border-collapse:collapse;width:100%}
+  td{padding:2px 3px;font-size:12px}
+  button{background:#222;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 7px;cursor:pointer;font-size:12px}
+  button.listen{background:#a60;border-color:#fa0}
+  #hint{margin-top:6px;font-size:11px;color:#999;line-height:1.5}
+  #units{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;background:#000c;border-top:1px solid #333}
+  .chip{display:flex;align-items:center;gap:5px;border:1px solid #444;border-radius:5px;padding:3px 7px;cursor:pointer;font-size:11px;background:#111;user-select:none}
+  .chip.sel{border-color:#fb0;box-shadow:0 0 0 1px #fb0 inset}
+  .chip.off{opacity:.4}
+  .sw{width:10px;height:10px;border-radius:50%;border:1px solid #888}
+  #dmx{position:fixed;top:30px;right:8px;width:300px;max-height:calc(100vh - 130px);overflow:auto;background:#000c;border:1px solid #333;border-radius:8px;padding:8px 10px;font-size:12px}
+  #dmx h4{margin:0 0 6px;font-size:13px}
+  #dmx label{display:block;margin:3px 0;cursor:pointer}
+  #dmx .row{display:flex;gap:6px;align-items:center;margin:4px 0}
+  #dmx input[type=number]{width:64px;background:#111;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
+  #dmx input[type=range]{flex:1}
+  #dmxStatus{color:#8f8;margin:6px 0;word-break:break-word}
+  #dmxInfo{color:#fb0;margin:4px 0}
+  #dmx .warn{color:#fa8;font-size:11px;line-height:1.45}
+  #dmx fieldset{border:1px solid #333;border-radius:6px;margin:6px 0;padding:4px 8px}
+  #virtBox{margin-top:6px;border-top:1px solid #333;padding-top:6px}
+  #virtStats{color:#9cf;font-size:11px;margin-bottom:4px;line-height:1.45}
+  .virtTitle{color:#aaa;font-size:11px;margin:6px 0 3px}
+  #dmxGrid{display:block;width:272px;height:258px;background:#000;border-radius:4px;cursor:crosshair}
+  #gridTip{color:#fb0;font-size:11px;min-height:15px;margin-top:2px}
+  #virtUnits{display:flex;flex-wrap:wrap;gap:4px}
+  .uSw{width:30px;height:30px;border-radius:50%;border:1px solid #444;font-size:9px;color:#999;display:flex;align-items:center;justify-content:center;text-shadow:0 0 2px #000}
+  #wiz{display:none;position:fixed;left:8px;top:8px;bottom:78px;width:370px;overflow:auto;background:#05060c;border:1px solid #fb0;border-radius:10px;padding:12px 14px;font-size:13px;z-index:30;box-shadow:0 0 24px #000a}
+  #wiz h3{margin:0 0 4px;font-size:17px;color:#fff}
+  #wiz .wsub{color:#999;font-size:12px;margin-bottom:6px;line-height:1.45}
+  #wiz .wsec{font-size:10px;letter-spacing:1.5px;color:#fb0;margin:12px 0 5px;font-weight:700}
+  #wiz label{display:block;margin:6px 0;cursor:pointer;line-height:1.35}
+  #wiz .row{display:flex;gap:6px;margin:8px 0}
+  #wiz .row button{flex:1;padding:7px 4px}
+  #wiz button:disabled{opacity:.4;cursor:default}
+  #wiz .wconn{display:block;margin:8px 0;padding:6px 8px;border-radius:6px;background:#111;font-size:12px}
+  #wiz .wconn.ok{color:#8f8} #wiz .wconn.bad{color:#f99}
+  #wiz .wtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #wiz .wtop .wconn{margin:0;padding:3px 6px;font-size:11px}
+  #wiz .wprog{display:flex;gap:2px;margin:8px 0 12px}
+  #wiz .wprog span{flex:1;height:9px;border-radius:2px;background:#333}
+  #wiz .wprog span.cur{outline:2px solid #fb0;outline-offset:1px}
+  #wiz .wunit{color:#fb0;font-weight:700}
+  #wiz .wname{font-size:26px;font-weight:700;color:#fff;margin:2px 0 4px;line-height:1.2}
+  #wiz .wmeta{color:#aaa;font-size:12px;line-height:1.55}
+  #wiz .wphase{display:flex;align-items:center;gap:12px;margin:14px 0 6px;font-size:22px;font-weight:700}
+  #wizSwatch{width:48px;height:48px;border-radius:50%;border:2px solid #fff4;box-shadow:0 0 22px currentColor;flex:none}
+  #wiz .whold{font-size:11px;color:#000;background:#fb0;border-radius:4px;padding:1px 6px}
+  #wiz .wseq{color:#9ab;font-size:12px;line-height:1.55}
+  #wiz .wbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 4px}
+  #wiz .wbtns button{padding:12px 4px;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
+  #wiz .wbtns small{font-size:10px;font-weight:400;color:#ccc}
+  #wiz button.wpass{background:#1b5e20;border-color:#4caf50}
+  #wiz button.wfail{background:#5d1010;border-color:#e53935}
+  #wiz button.wpart{background:#5a3a00;border-color:#ff9800}
+  #wiz button.wcol{background:#3a1650;border-color:#ab47bc}
+  #wiz .wkeys{color:#778;font-size:11px;line-height:1.5;margin-top:8px}
+  #wiz .wcount{margin:6px 0 8px;font-size:13px}
+  #wiz .wtab td{border-bottom:1px solid #222;padding:3px 4px;font-size:12px}
+  #wiz .wtab button{padding:1px 6px;font-size:11px}
+  #wiz ul{margin:4px 0;padding-left:18px;color:#ddd;font-size:12px;line-height:1.55}
+  #wiz li{margin-bottom:4px}
+  #wiz .wprog span.mh{border-bottom:2px solid #6af}
+  #wiz .wmh{background:#0d1a2a;border:1px solid #2a5a8a;border-radius:6px;padding:7px 9px;margin:8px 0}
+  #wiz .wmh span{color:#9ab;font-size:11px;line-height:1.45}
+  #scnPanel{position:fixed;left:338px;right:338px;bottom:84px;background:#000d;border:1px solid #444;border-radius:8px;padding:6px 8px;font-size:12px;z-index:4}
+  #scnPanel .scnHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #scnPanel .scnHead b{color:#fb0;letter-spacing:1.5px;font-size:11px}
+  #scnPanel .scnHead label{display:flex;align-items:center;gap:3px;cursor:pointer;color:#ccc}
+  .scnSub{color:#888;font-size:11px;flex:1;min-width:110px}
+  #scnPanel input[type=number]{width:44px;background:#111;color:#eee;border:1px solid #555;border-radius:4px;padding:1px 3px}
+  #scnRec.armed{animation:scnBlink .7s steps(2) infinite;background:#c62828;border-color:#ff5252}
+  @keyframes scnBlink{50%{opacity:.5}}
+  #scnHint{color:#9ab;font-size:11px;min-height:14px;margin:4px 0}
+  #scnGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+  button.scn{position:relative;height:48px;padding:3px 5px 7px;text-align:left;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;background:#15151c;border-color:#3a3a48}
+  .scn .sn{font-size:10px;color:#fb0;font-weight:700;line-height:1.1}
+  .scn .st{font-size:11px;color:#eee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.35}
+  .scn .sm{font-size:9px;color:#889;white-space:nowrap}
+  .scn .sc{position:absolute;left:0;right:0;bottom:0;height:5px}
+  button.scn.empty{opacity:.4}
+  button.scn.on{background:#3d3100;border-color:#fb0;box-shadow:0 0 12px #fb07 inset,0 0 8px #fb05}
+  button.scn.on .st{color:#fff;font-weight:700}
+  button.scn.arm{border-style:dashed;border-color:#ff5252;opacity:1}
+  #scnPanel.fold #scnGrid,#scnPanel.fold #scnHint{display:none}
+  #scnMenu{display:none;position:fixed;z-index:40;background:#111;border:1px solid #fb0;border-radius:8px;padding:8px 10px;width:260px;font-size:12px;box-shadow:0 6px 24px #000c}
+  #scnMenu input{background:#000;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px;flex:1;min-width:0}
+  #scnMenu input[type=number]{flex:none;width:56px}
+  button.wizbtn{width:100%;padding:7px;background:#3a2f00;border-color:#fb0;font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <details>
+    <summary>⚙ ปุ่มจอย (ตั้งเองได้)</summary>
+    <div id="status">ยังไม่พบจอย — เสียบจอยแล้วกดปุ่มใดก็ได้ 1 ครั้ง</div>
+    <table id="map"></table>
+    <div id="hint">
+      ก้านซ้าย = ส่าย/เงย Moving Head<br>
+      ก้านขวา ขึ้น/ลง = ความสว่าง · ซ้าย/ขวา = เปลี่ยนสี (เฉพาะ UNIT ที่เลือก)<br>
+      คีย์บอร์ด: Q W E R T Y U I A , . M N · ลูกศร = pan/tilt · [ ] = ความสว่าง · - = = เปลี่ยนสี<br>
+      ⚠ สโตรบกะพริบถี่ อาจกระตุ้นอาการชักในคนที่ไวต่อแสง
+    </div>
+  </details>
+</div>
+<div id="units"></div>
+<div id="scnPanel">
+  <div class="scnHead">
+    <b>SCENES</b><span class="scnSub">ซีน 20 ช่อง · กด = ไฟติดค้าง · กดซ้ำ = ดับ</span>
+    <button id="scnRec" class="rec">● บันทึก</button>
+    <span>เฟด</span><input id="scnFade" type="number" min="0" max="60" step="0.5" value="2"><span>วิ</span>
+    <label title="กดซีนใหม่แล้วซีนที่ค้างอยู่ดับ (เหมือนบอร์ด KK) · ไม่ติ๊ก = ซีนที่ใช้ไฟคนละชุดค้างพร้อมกันได้"><input type="checkbox" id="scnSolo"> ทีละซีน</label>
+    <button id="scnOff">■ ดับทั้งหมด</button>
+    <button id="scnDemo" title="ใส่ซีนตัวอย่าง 8 ซีนลงช่อง 1–8">★ ตัวอย่าง</button>
+    <button id="scnExport" title="สำรองซีนเป็นไฟล์">⇩ สำรอง</button><button id="scnImport" title="โหลดซีนจากไฟล์สำรอง">⇧ โหลด</button>
+    <input type="file" id="scnFile" accept=".json,application/json" style="display:none">
+    <button id="scnFold" title="ย่อ/ขยาย">▾</button>
+  </div>
+  <div id="scnHint"></div>
+  <div id="scnGrid"></div>
+</div>
+<div id="scnMenu">
+  <div style="margin-bottom:6px">ซีน <b id="smNo"></b></div>
+  <div class="edRow"><label>ชื่อ</label><input id="smName" maxlength="24"></div>
+  <div class="edRow"><label>เฟด</label><input id="smFade" type="number" min="0" max="60" step="0.5"><span style="color:#bbb">วินาที</span></div>
+  <div class="edRow"><button id="smSave" class="go">บันทึก</button><button id="smDel" class="rec">ลบซีน</button><button id="smCancel">ยกเลิก</button></div>
+</div>
+<div id="unitEd">
+  <div class="sec first">PROGRAMMER</div>
+  <div id="edTitle">ปรับ: ทุก UNIT</div>
+  <div id="grpRow" class="grpRow"></div>
+  <div class="edRow"><label>ความสว่าง</label><input id="edLevel" type="range" min="0" max="100" value="100"><span class="edVal" id="edLevelTxt">100%</span></div>
+  <div class="edRow"><label>สี</label><input id="edColor" type="color" value="#ffd6a0"><span style="color:#888;font-size:11px">หรือเลือกด้านล่าง</span></div>
+  <div id="edPresets"></div>
+  <div id="edNote"></div>
+  <div class="sec">POSITION · เล็ง Beam</div>
+  <div class="edRow"><button id="aimMode" style="flex:1">🎯 เล็งด้วยเมาส์: ปิด</button></div>
+  <div class="grpRow"><button id="aimCenter">กลางเวที</button><button id="aimFloor">ฟลอร์หน้าเวที</button><button id="aimFan">กระจายทั่วเวที</button><button id="aimHome">ตำแหน่งเดิม</button></div>
+  <div id="aimNote"></div>
+  <div class="sec">CUE LIST (ฉาก)</div>
+  <div class="edRow"><button id="cueRec" class="rec">● บันทึก Cue</button><span style="color:#bbb">เฟด</span><input id="cueFade" type="number" min="0" step="0.5" value="2"><span style="color:#bbb">วินาที</span></div>
+  <div class="edRow"><button id="cueBack">◀ BACK</button><button id="cueGo" class="go">GO ▶</button></div>
+  <div id="cueList"></div>
+  <div class="sec">EFFECTS</div>
+  <div class="edRow"><select id="fxType">
+      <option value="none">ไม่มี</option><option value="chase">Chase (วิ่งทีละดวง)</option>
+      <option value="wave">Wave (คลื่นความสว่าง)</option><option value="pulse">Pulse (หายใจพร้อมกัน)</option>
+      <option value="rainbow">Rainbow (สีรุ้งวิ่ง)</option></select>
+    <input id="fxBpm" type="number" min="20" max="300" value="120"><span style="color:#bbb">BPM</span><button id="fxTap">TAP</button></div>
+  <div class="edRow"><button id="fxStart" style="flex:1">▶ เล่นกับ UNIT ที่เลือก</button><button id="fxStop">■ หยุด</button></div>
+  <div id="fxState"></div>
+  <div class="sec">MASTER</div>
+  <div class="edRow"><label>Grand Master</label><input id="edMaster" type="range" min="0" max="100" value="90"><span class="edVal" id="edMasterTxt">90%</span></div>
+  <div id="edHint">คลิกตัวไฟในภาพ 3 มิติ หรือชิปด้านล่าง = เลือก 1 UNIT · Ctrl/Shift+คลิก = เลือกหลายตัว · ปุ่มกลุ่ม = เลือกทั้งกลุ่ม<br>
+    จอย: ก้านขวา ขึ้น/ลง = ความสว่าง · ซ้าย/ขวา = สี · Start = GO · กดก้านซ้าย = BACK · กดก้านขวา = เปลี่ยนเอฟเฟกต์<br>
+    คีย์บอร์ด: [ ] ความสว่าง · - = สี · G = GO · B = BACK · F = เอฟเฟกต์</div>
+</div>
+<div id="dmx">
+  <h4>ส่ง DMX ออกไฟจริง (Arduino)</h4>
+  <fieldset id="patchBox">
+    <legend>ผังไฟ (ตามหน้า DMX Helper)</legend>
+    <div id="patchInfo"></div>
+    <div class="row"><button id="patchImport">นำเข้าไฟล์จาก DMX Helper</button><button id="patchReset">ใช้ผังห้องจัดเลี้ยง</button></div>
+    <div class="hint" style="color:#888;font-size:11px">ในหน้า DMX Helper: แท็บ ตั้งค่า → สำรองโปรเจกต์เว็บ (.json) หรือแท็บ 4. ส่งออก → ดาวน์โหลดโปรเจกต์ (.dmxshow.json)</div>
+    <input type="file" id="patchFile" accept=".json,application/json" style="display:none">
+  </fieldset>
+  <div class="row">
+    <button id="dmxConnect">เชื่อมต่อ Arduino</button>
+    <button id="dmxBlack">ดับทั้งหมด</button>
+  </div>
+  <div class="row"><button id="dmxVirt">▶ Arduino จำลอง (ไม่ต้องมีบอร์ด)</button></div>
+  <div class="row"><button id="wizOpenBtn" class="wizbtn">🔧 ระบบทดสอบไฟในห้อง (ไล่ทีละ UNIT)</button></div>
+  <div id="dmxStatus">ยังไม่ได้เชื่อมต่อ</div>
+  <div id="virtBox" style="display:none">
+    <div id="virtStats"></div>
+    <div class="virtTitle">สัญญาณ DMX ที่ถอดได้จากขา D3 (แถว = UNIT, คอลัมน์ = ช่องที่ 1–16)</div>
+    <canvas id="dmxGrid" width="272" height="258"></canvas>
+    <div id="gridTip">ชี้เมาส์ที่ช่องเพื่อดูรายละเอียด</div>
+    <div class="virtTitle">สีไฟที่ได้จากสัญญาณ DMX</div>
+    <div id="virtUnits"></div>
+  </div>
+  <fieldset>
+    <legend>โหมดส่ง</legend>
+    <label><input type="radio" name="dmxMode" value="off" checked> ปิด (ส่งค่า 0 ทุกช่อง)</label>
+    <label><input type="radio" name="dmxMode" value="test"> ทดสอบทีละช่อง</label>
+    <label><input type="radio" name="dmxMode" value="sim"> ตามคอนโซล (จอย + ซีน)</label>
+  </fieldset>
+  <fieldset id="dmxTestBox">
+    <legend>ทดสอบทีละช่อง</legend>
+    <div class="row">ช่อง <input id="dmxCh" type="number" min="1" max="256" value="1">
+      <button id="dmxChPrev">◀</button><button id="dmxChNext">▶</button></div>
+    <div class="row">ค่า <input id="dmxVal" type="range" min="0" max="255" value="0"><span id="dmxValTxt">0</span></div>
+    <div id="dmxInfo"></div>
+  </fieldset>
+  <label><input type="checkbox" id="dmxMH"> รวม Moving Head (GA082)</label>
+  <div class="warn">
+    ตาราง channel มาจากหน้า DMX Helper ยังไม่ได้เทียบคู่มือผู้ผลิต และ GA082 ยังไม่ยืนยัน (ปิดไว้: ช่องของ MH = 0)<br>
+    ทดสอบกับไฟ 1 ดวงนอกห้องด้วยโหมดทีละช่องก่อนเสมอ<br>
+    ห้ามต่อพร้อมคอนโซล KING KONG บนสายเดียวกัน
+  </div>
+</div>
+
+<div id="wiz"></div>
+<script>
+// ================= ผังห้อง =================
+// ขนาดห้องจริงตามที่วัด: กว้าง 15 × ลึก 30 × สูง 10 ม.
+// ผังไฟใช้ข้อมูลรูปแบบเดียวกับหน้า DMX Helper (dmx-helper-kk256.web.app): ชื่อ ชนิด address จำนวนดวง ตำแหน่ง (ม.) และทิศ Pan/Tilt
+// หน้าเว็บวาดห้องกว้าง 24 ม. จึงย่อตำแหน่งซ้าย-ขวาและระยะกระจายตามความกว้างจริง ส่วนความสูง/ระยะจากเวทีใช้ตามเว็บ — มีผลแค่ภาพ ไม่กระทบค่า DMX
+const HALL = {roomW:15, roomD:30, roomH:10};
+// ผังเริ่มต้น = ผังห้องจัดเลี้ยงในหน้า DMX Helper (คัดลอกเมื่อ 29 พ.ย. 2026)
+const DEFAULT_PATCH = {source:'DMX Helper · ผังห้องจัดเลี้ยง', roomW:24, fixtures:[
+  {id:1, name:"MH เวที ซ้าย",     type:"ga082",addr:1,  n:1,spread:0,  pos:{x:-8.5,y:6.2,z:1.6},pan:10, tilt:-45},
+  {id:2, name:"MH เวที ขวา",      type:"ga082",addr:17, n:1,spread:0,  pos:{x:8.5, y:6.2,z:1.6},pan:-10,tilt:-45},
+  {id:3, name:"MH หน้า ซ้าย",     type:"ga082",addr:33, n:1,spread:0,  pos:{x:-8,  y:6.6,z:11}, pan:0,  tilt:-50},
+  {id:4, name:"MH หน้า กลาง",     type:"ga082",addr:49, n:1,spread:0,  pos:{x:0,   y:6.6,z:11}, pan:0,  tilt:-55},
+  {id:5, name:"MH หน้า ขวา",      type:"ga082",addr:65, n:1,spread:0,  pos:{x:8,   y:6.6,z:11}, pan:0,  tilt:-50},
+  {id:6, name:"COB เวที ซ้าย",    type:"sp103",addr:81, n:2,spread:2.5,pos:{x:-6,  y:6.2,z:1.6},pan:0,  tilt:-60},
+  {id:7, name:"COB เวที ขวา",     type:"sp103",addr:97, n:2,spread:2.5,pos:{x:6,   y:6.2,z:1.6},pan:0,  tilt:-60},
+  {id:8, name:"COB หน้า ซ้ายนอก", type:"sp103",addr:113,n:2,spread:2.5,pos:{x:-9.5,y:6.6,z:11}, pan:0,  tilt:-48},
+  {id:9, name:"COB หน้า ซ้ายใน",  type:"sp103",addr:129,n:2,spread:2.5,pos:{x:-3.5,y:6.6,z:11}, pan:0,  tilt:-50},
+  {id:10,name:"COB หน้า ขวาใน",   type:"sp103",addr:145,n:2,spread:2.5,pos:{x:3.5, y:6.6,z:11}, pan:0,  tilt:-50},
+  {id:11,name:"COB หน้า ขวานอก",  type:"sp103",addr:161,n:2,spread:2.5,pos:{x:9.5, y:6.6,z:11}, pan:0,  tilt:-48},
+  {id:12,name:"PAR เวที ซ้าย",    type:"sp540",addr:177,n:4,spread:3,  pos:{x:-4,  y:6.2,z:1.6},pan:0,  tilt:-62},
+  {id:13,name:"PAR เวที ขวา",     type:"sp540",addr:193,n:4,spread:3,  pos:{x:4,   y:6.2,z:1.6},pan:0,  tilt:-62},
+  {id:14,name:"PAR หน้า ซ้าย",    type:"sp540",addr:209,n:6,spread:5,  pos:{x:-6,  y:6.6,z:11}, pan:0,  tilt:-46},
+  {id:15,name:"PAR หน้า ขวา",     type:"sp540",addr:225,n:6,spread:5,  pos:{x:6,   y:6.6,z:11}, pan:0,  tilt:-46},
+  {id:16,name:"Molefay หน้า",     type:"sp105",addr:241,n:4,spread:19, pos:{x:0,   y:6.6,z:11}, pan:0,  tilt:-70}
+]};
+// ชนิดในหน้า DMX Helper → ชนิดในแอปนี้ (จำนวนช่องต้องตรงกับ TEMPLATES ด้านล่าง)
+const SITE_TYPES = {sp540:{kind:'par',nch:8}, sp103:{kind:'cob',nch:8}, sp105:{kind:'mole',nch:12}, ga082:{kind:'mh',nch:16}};
+const STAGE_Z = 5;   // ดวงที่ห่างผนังเวทีไม่ถึงนี้ = ทรัสเวที (ส่องออกหาคนดู) · ไกลกว่า = ทรัสหน้า (ส่องเข้าเวที)
+const cleanName = (s,i)=>String(s==null||s===''?`UNIT ${i+1}`:s).replace(/[<>&"'`]/g,'').slice(0,40);
+// แปลงข้อมูลดวงไฟจากไฟล์ DMX Helper ให้อยู่ในรูปที่แอปใช้ (ไม่เชื่อค่าจากไฟล์ตรง ๆ)
+function sanitizeFixture(f,i){
+  f = (f && typeof f==='object') ? f : {};
+  const pos = (f.pos && typeof f.pos==='object') ? f.pos : {};
+  const tilt = Number(f.tilt);
+  return {id:i+1, name:cleanName(f.name,i), type:String(f.type), addr:f.addr, n:f.n,
+    spread:Number(f.spread)||0, pos:{x:Number(pos.x), y:Number(pos.y), z:Number(pos.z)},
+    pan:Number(f.pan)||0, tilt:Number.isFinite(tilt)?tilt:-50};
+}
+// ตรวจผัง: คืนรายการปัญหา (ว่าง = ใช้ได้)
+function checkPatch(p){
+  if(!p || !Array.isArray(p.fixtures) || !p.fixtures.length) return ['ไม่พบรายการดวงไฟในไฟล์'];
+  const err=[], used=new Array(257).fill(0);
+  if(p.fixtures.length>16) err.push(`มี ${p.fixtures.length} UNIT (คอนโซลนี้รองรับ 16 UNIT เท่ากับ KING KONG 256A)`);
+  p.fixtures.forEach((f,i)=>{
+    const tag=`UNIT ${i+1} ${f&&f.name||''}`.trim(), t=f&&SITE_TYPES[f.type];
+    if(!t){ err.push(`${tag}: ชนิด "${f&&f.type}" ยังไม่รองรับ (รองรับ PAR SPC540N2, COB SPC103, Molefay SPC105P, Moving Head GA082)`); return; }
+    if(!Number.isInteger(f.addr)||f.addr<1||f.addr+t.nch-1>256) err.push(`${tag}: address ${f.addr} ใช้ไม่ได้ (ต้องอยู่ระหว่าง 1–${257-t.nch})`);
+    else for(let c=f.addr;c<f.addr+t.nch;c++){ if(used[c]){ err.push(`${tag}: ช่อง ${c} ซ้ำกับ UNIT ${used[c]}`); break; } used[c]=i+1; }
+    if(!Number.isInteger(f.n)||f.n<1||f.n>50) err.push(`${tag}: จำนวนดวงต้องเป็น 1–50`);
+    if(!f.pos||![f.pos.x,f.pos.y,f.pos.z].every(Number.isFinite)) err.push(`${tag}: ไม่มีตำแหน่งดวงไฟ`);
+  });
+  return err;
+}
+function loadPatch(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('hallPatch')||'null');
+    if(saved){
+      saved.fixtures=(saved.fixtures||[]).map(sanitizeFixture);
+      if(!checkPatch(saved).length) return saved;
+    }
+  }catch(e){}
+  return DEFAULT_PATCH;
+}
+const PATCH = loadPatch();
+const HALF = {mh:3, cob:22.5, par:12.5, mole:27.5};       // ครึ่งมุมลำแสง (องศา) = มุมลำแสงในหน้า DMX Helper ÷ 2
+const ALPHA = {mh:0.42, cob:0.15, par:0.16, mole:0.16};   // ห้องแคบ ไฟซ้อนกันมาก จึงลดความเข้มต่อดวง
+const WARM = [255,214,160];
+
+const SX = HALL.roomW/(Number(PATCH.roomW)||24);         // ย่อสัดส่วนแนวกว้างจากหน้าเว็บให้เท่าห้องจริง
+const units = PATCH.fixtures.map((f,i)=>({
+  id:i+1, name:f.name, type:SITE_TYPES[f.type].kind, siteType:f.type, addr:f.addr, n:f.n,
+  x:Math.max(-HALL.roomW/2+0.3,Math.min(HALL.roomW/2-0.3,f.pos.x*SX)), spread:f.spread*SX,
+  y:Math.max(0.3,Math.min(HALL.roomH-0.2,f.pos.y)), z:Math.max(0,Math.min(HALL.roomD-1.5,f.pos.z)),
+  truss:f.pos.z<STAGE_Z?'S':'F', basePan:f.pan, baseTilt:f.tilt,
+  aim:{pan:f.pan,tilt:f.tilt},         // ทิศที่ Beam ชี้อยู่ตอนนี้ (เล็งด้วยเมาส์/ซีนเปลี่ยนได้)
+  on:true, color:WARM, level:1          // level = ความสว่างของ UNIT นี้ (0–1)
+}));
+// ทรัส = ความสูง/ระยะที่มีดวงไฟแขวนอยู่ (ไม่นับดวงที่ตั้งพื้น)
+const TRUSSES=[...new Map(units.filter(u=>u.y>2).map(u=>[u.y+','+u.z,[u.y,u.z]])).values()];
+const WHITE_ONLY={cob:1,mole:1};          // ไฟขาวอุ่น/เย็น ทำสีไม่ได้
+// สีที่ไฟจริงทำได้: PAR = RGB ตรง ๆ · COB/Molefay = ผสมขาวอุ่น/เย็น · MH = ขาว (ตารางสียังไม่ยืนยัน)
+// สัดส่วนขาวอุ่น (0 = เย็นล้วน, 1 = อุ่นล้วน) — สูตรเดียวกับหน้า DMX Helper
+function warmthOf([r,g,b]){ return Math.max(0,Math.min(1,0.5+(r-b)/510)); }
+function realColorOf(type,[r,g,b]){
+  if(WHITE_ONLY[type]){ const w=warmthOf([r,g,b]),c=1-w;
+    return [255*w+200*c,170*w+220*c,90*w+255*c].map(x=>Math.round(Math.min(255,x))); }
+  if(type==='mh') return [255,255,255];
+  return [r,g,b];
+}
+function realColor(u){ return realColorOf(u.type,u.outColor||u.color); }   // สีที่ออกจริง (รวมเอฟเฟกต์)
+function rotateHue([r,g,b],deg){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let h=0; if(d){ if(mx===r)h=((g-b)/d)%6; else if(mx===g)h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; }
+  let s=mx?d/mx:0, v=mx||1; if(s<0.05) s=0.8;
+  h=((h+deg)%360+360)%360;
+  const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
+  const [R,G,B]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return [R+m,G+m,B+m].map(t=>Math.round(t*255));
+}
+const total = units.reduce((a,u)=>a+u.n,0);  // 41
+
+// ================= canvas / projection =================
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+let W=0,H=0;
+function resize(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+addEventListener('resize',resize); resize();
+const cam={x:0,y:3.4,z:HALL.roomD+0.5};    // ยืนมองจากผนังท้ายห้องไปทางเวที
+function P(x,y,z){
+  const f=Math.min(W*0.95,H*1.25), d=Math.max(0.5,cam.z-z);
+  return [W/2+f*(x-cam.x)/d, H*0.47-f*(y-cam.y)/d];
+}
+
+// ================= actions / mapping =================
+const ACTIONS=[
+  {id:'strobeFast',label:'สโตรบเร็ว',def:5,key:'q'},
+  {id:'strobeSlow',label:'สโตรบช้า',def:7,key:'w'},
+  {id:'red',label:'สีแดง',def:1,key:'e'},
+  {id:'green',label:'สีเขียว',def:0,key:'r'},
+  {id:'blue',label:'สีน้ำเงิน',def:2,key:'t'},
+  {id:'amber',label:'สีเหลือง',def:3,key:'y'},
+  {id:'white',label:'ขาวนวล',def:8,key:'a',edge:1},
+  {id:'blackout',label:'ดับไฟ (ค้าง)',def:4,key:'u'},
+  {id:'auto',label:'MH เคลื่อนที่อัตโนมัติ',def:6,key:'i'},
+  {id:'selPrev',label:'เลือก UNIT ก่อนหน้า',def:14,key:',',edge:1},
+  {id:'selNext',label:'เลือก UNIT ถัดไป',def:15,key:'.',edge:1},
+  {id:'selAll',label:'เลือกทุก UNIT',def:12,key:'m',edge:1},
+  {id:'toggle',label:'เปิด/ปิด UNIT ที่เลือก',def:13,key:'n',edge:1},
+  {id:'go',label:'GO (Cue ถัดไป)',def:9,key:'g',edge:1},
+  {id:'back',label:'BACK (Cue ก่อนหน้า)',def:10,key:'b',edge:1},
+  {id:'fx',label:'เปลี่ยนเอฟเฟกต์',def:11,key:'f',edge:1},
+  {id:'scnNext',label:'ซีนถัดไป',def:-1,key:'pagedown',edge:1},
+  {id:'scnPrev',label:'ซีนก่อนหน้า',def:-1,key:'pageup',edge:1},
+  {id:'scnOff',label:'ดับ/ปล่อยทุกซีน',def:-1,key:'end',edge:1},
+  {id:'aimLock',label:'ค้างตำแหน่ง Beam ตามก้านซ้าย',def:-1,key:'k',edge:1},
+];
+let mapping=JSON.parse(localStorage.getItem('hallMap')||'null')||Object.fromEntries(ACTIONS.map(a=>[a.id,a.def]));
+for(const a of ACTIONS) if(mapping[a.id]===undefined) mapping[a.id]=a.def;
+let listening=null;
+const BTN=['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→','PS'];
+function buildTable(){
+  const t=document.getElementById('map'); t.innerHTML='';
+  for(const a of ACTIONS){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${a.label}</td><td>${mapping[a.id]<0?'—':BTN[mapping[a.id]]??mapping[a.id]}</td><td></td>`;
+    const b=document.createElement('button');
+    b.textContent=listening===a.id?'กดปุ่ม…':'ตั้งปุ่ม';
+    if(listening===a.id) b.className='listen';
+    b.onclick=()=>{listening=a.id;buildTable();};
+    tr.children[2].appendChild(b); t.appendChild(tr);
+  }
+}
+buildTable();
+
+// ================= units bar / การเลือก (แบบคอนโซลไฟ) =================
+let selSet=new Set(units.map((_,i)=>i));            // UNIT ที่เลือก (เริ่มที่ทั้งหมด)
+const bar=document.getElementById('units');
+let barDirty=false;
+function selectOnly(i){ selSet=new Set([i]); onSelChange(); }
+function selectAll(){ selSet=new Set(units.map((_,i)=>i)); onSelChange(); }
+function selectList(list){ if(list.length){ selSet=new Set(list); onSelChange(); } }
+function toggleSel(i){ const s=new Set(selSet); if(s.has(i)&&s.size>1) s.delete(i); else s.add(i); selSet=s; onSelChange(); }
+function onSelChange(){ buildBar(); updateEditor(); sceneHint(); aimNote(); }
+function buildBar(){
+  bar.innerHTML='';
+  setTimeout(()=>{ const sp=document.getElementById('scnPanel'); if(sp) sp.style.bottom=(bar.offsetHeight+6)+'px'; },0);
+  const allSel=selSet.size===units.length;
+  const all=document.createElement('div');
+  all.className='chip'+(allSel?' sel':''); all.textContent=`ทุก UNIT (${total} ดวง)`;
+  all.onclick=selectAll; bar.appendChild(all);
+  for(const u of units){
+    const i=u.id-1, c=document.createElement('div');
+    c.className='chip'+(selSet.has(i)&&!allSel?' sel':'')+(u.on?'':' off');
+    c.title=`address ${u.addr} · ${u.n} ดวง · Ctrl/Shift+คลิก = เลือกหลายตัว`;
+    const [r,g,b]=realColorOf(u.type,u.color).map(x=>Math.round(x*(0.2+0.8*u.level)));
+    c.innerHTML=`<span class="sw" style="background:rgb(${r},${g},${b})"></span>${u.id} ${u.name} ×${u.n} <span style="color:#888">${Math.round(u.level*100)}%</span>`;
+    c.onclick=e=>{ (e.ctrlKey||e.shiftKey||e.metaKey)?toggleSel(i):selectOnly(i); };
+    bar.appendChild(c);
+  }
+}
+buildBar();
+setInterval(()=>{ if(barDirty){ barDirty=false; buildBar(); updateEditor(); } },120);
+const targets=()=>[...selSet].sort((a,b)=>a-b).map(i=>units[i]);
+
+// ================= input =================
+const keys={}; addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('gamepadconnected',e=>{document.getElementById('status').textContent='เชื่อมต่อแล้ว: '+e.gamepad.id.slice(0,36);});
+let prevPressed=[], prevHeld={};
+function readInput(){
+  const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];
+  const pad=pads[0]||null;
+  const s={held:{},edge:{},lx:0,ly:0,rx:0,ry:0};
+  const pressed=pad?pad.buttons.map(b=>b.pressed):[];
+  if(pad){
+    const dz=v=>Math.abs(v)<0.12?0:v;
+    s.lx=dz(pad.axes[0]);s.ly=dz(pad.axes[1]);s.rx=dz(pad.axes[2]);s.ry=dz(pad.axes[3]);
+    if(listening){
+      for(let i=0;i<pressed.length;i++) if(pressed[i]&&!prevPressed[i]){
+        mapping[listening]=i;listening=null;localStorage.setItem('hallMap',JSON.stringify(mapping));buildTable();break;}
+    } else for(const a of ACTIONS) s.held[a.id]=!!pressed[mapping[a.id]];
+  }
+  prevPressed=pressed;
+  for(const a of ACTIONS) if(keys[a.key]) s.held[a.id]=true;
+  if(keys['arrowleft'])s.lx=-1; if(keys['arrowright'])s.lx=1;
+  if(keys['arrowup'])s.ly=-1; if(keys['arrowdown'])s.ly=1;
+  if(keys['['])s.ry=1; if(keys[']'])s.ry=-1;           // ความสว่าง UNIT ที่เลือก
+  if(keys['-'])s.rx=-1; if(keys['='])s.rx=1;           // หมุนสี
+  for(const a of ACTIONS){ s.edge[a.id]=!!s.held[a.id]&&!prevHeld[a.id]; prevHeld[a.id]=!!s.held[a.id]; }
+  return s;
+}
+
+// ================= state =================
+const COLORS={red:[255,30,30],green:[40,255,80],blue:[50,90,255],amber:[255,170,20],white:WARM};
+let intensity=0.9, autoT=0, strobePhase=0, last=performance.now();
+let stickPan=0, stickTilt=0;
+
+function frame(now){
+  const raw=(now-last)/1000, dt=Math.min(0.05,raw), dtw=Math.max(0,Math.min(0.5,raw)); last=now;
+  // dt จำกัด 0.05 วิ (ก้านจอยนุ่ม) · dtw = เวลาจริง ใช้กับเฟด/เอฟเฟกต์ เครื่องช้าก็ยังตรงเวลา
+  const s=readInput();
+  if(wiz.open){                                         // ระบบทดสอบ: ปิดคำสั่งจอยปกติ แสดง/ส่งเฉพาะดวงที่ทดสอบ
+    wizTick(dtw); wizApplyView();
+    draw(()=>true,wizAim); dmxTick(()=>true,wizAim,now);
+    requestAnimationFrame(frame); return;
+  }
+
+  // การเลือกจากจอย
+  if(s.edge.selNext){ const cur=selSet.size===1?[...selSet][0]:-1; selectOnly((cur+1)%units.length); }
+  if(s.edge.selPrev){ const cur=selSet.size===1?[...selSet][0]:0; selectOnly(cur<=0?units.length-1:cur-1); }
+  if(s.edge.selAll) selectAll();
+  if(s.edge.toggle){ for(const u of targets()) u.on=!u.on; barDirty=true; }
+  for(const k of Object.keys(COLORS)){
+    if(k==='white'?s.edge.white:s.held[k]) setColorTargets(COLORS[k]);
+  }
+  if(s.edge.go) cueGo();
+  if(s.edge.back) cueBack();
+  if(s.edge.fx) fxCycle();
+  if(s.edge.scnNext) sceneStep(1);
+  if(s.edge.scnPrev) sceneStep(-1);
+  if(s.edge.scnOff) sceneReleaseAll();
+
+  // moving heads
+  if(s.held.auto) autoT+=dt;
+  stickPan+=(s.lx-stickPan)*Math.min(1,dt*6);
+  stickTilt+=(s.ly-stickTilt)*Math.min(1,dt*6);
+  // ก้านขวา: ความสว่าง (ขึ้น/ลง) และสี (ซ้าย/ขวา) ของ UNIT ที่เลือก
+  if(s.ry){ for(const u of targets()) u.level=Math.min(1,Math.max(0,u.level-s.ry*dt*0.8)); manualChange(); }
+  if(s.rx){ for(const u of targets()) u.color=rotateHue(u.color,s.rx*dt*120); manualChange(); }
+  stepFade(dtw); stepFx(dtw);
+  // ค่าที่ออกจริง = ค่าใน programmer × เอฟเฟกต์
+  for(const u of units){ u.outLevel=u.level*fxLevel(u); u.outColor=fxColor(u)||u.color; }
+
+  // strobe
+  const fr=s.held.strobeFast?12:s.held.strobeSlow?5:0;
+  let flashOn=true;
+  if(fr){strobePhase+=dt*fr;flashOn=(strobePhase%1)<0.5;} else strobePhase=0;
+
+  const tset=new Set(targets());
+  const isOnFn=u=>{
+    if(s.held.blackout||!u.on) return false;
+    if(fr&&tset.has(u)&&!flashOn) return false;
+    return true;
+  };
+  const aimFn=u=>{
+    let pan=u.aim.pan, tilt=u.aim.tilt;
+    if(u.type==='mh'&&tset.has(u)){
+      if(s.held.auto){pan+=Math.sin(autoT*1.3+u.id)*35;tilt+=Math.cos(autoT*0.9+u.id)*15;}
+      else{pan+=stickPan*45;tilt-=stickTilt*20;}
+    }
+    return u.type==='mh'?mhClamp(u,{pan,tilt}):{pan,tilt};   // ภาพกับค่า DMX ใช้ขอบเขตเดียวกัน
+  };
+  if(s.edge.aimLock){ for(const u of targets()) if(u.type==='mh'){ u.aim=aimFn(u); u.fade=null; } aimNote(); }
+  draw(isOnFn, aimFn);
+  dmxTick(isOnFn, aimFn, now);
+  requestAnimationFrame(frame);
+}
+
+// ================= คอนโซล: programmer / กลุ่ม / Cue / เอฟเฟกต์ =================
+const PRESETS=[['แดง',[255,30,30]],['ส้ม',[255,120,20]],['เหลือง',[255,190,20]],['เขียว',[40,255,80]],['ฟ้า',[40,200,255]],
+  ['น้ำเงิน',[50,90,255]],['ม่วง',[160,60,255]],['ชมพู',[255,60,180]],['ขาวนวล',WARM],['ขาวเย็น',[200,220,255]]];
+const GROUPS=[['ทั้งหมด',()=>true],['MH',u=>u.type==='mh'],['COB',u=>u.type==='cob'],['PAR',u=>u.type==='par'],
+  ['Molefay',u=>u.type==='mole'],['ทรัสเวที',u=>u.truss==='S'],['ทรัสหน้า',u=>u.truss==='F'],['ซ้าย',u=>u.x<0],['ขวา',u=>u.x>0]];
+const ed=id=>document.getElementById(id);
+const toHex=c=>'#'+c.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+const fromHex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+// การเฟดแยกรายดวง: Cue และซีนหลายชุดเฟดพร้อมกันได้โดยไม่ตัดกัน
+function fadeUnitTo(u,to,dur){
+  u.fade={from:{level:u.level,color:u.color.slice(),on:u.on,aim:{pan:u.aim.pan,tilt:u.aim.tilt}},
+    to:{level:to.level,color:to.color.slice(),on:to.on,aim:to.aim&&u.type==='mh'?{pan:to.aim.pan,tilt:to.aim.tilt}:null},t:0,dur:dur||0};
+  if(!(dur>0)) stepUnitFade(u,0);
+  barDirty=true;
+}
+function stepUnitFade(u,dt){
+  const f=u.fade; if(!f) return;
+  f.t+=dt; const k=f.dur>0?Math.min(1,f.t/f.dur):1, a=f.from, b=f.to;
+  u.level=a.level+(b.level-a.level)*k;
+  u.color=a.color.map((x,j)=>Math.round(x+(b.color[j]-x)*k));
+  u.on=k>=1?b.on:(a.on||b.on);
+  if(b.aim) u.aim={pan:a.aim.pan+(b.aim.pan-a.aim.pan)*k, tilt:a.aim.tilt+(b.aim.tilt-a.aim.tilt)*k};   // Beam ค่อย ๆ หมุนไปตำแหน่งใหม่
+  if(k>=1) u.fade=null;
+}
+function manualChange(){ for(const u of targets()) u.fade=null; barDirty=true; } // ปรับเองระหว่างเฟด = ยกเลิกเฟดของดวงนั้น
+function setColorTargets(c){ for(const u of targets()) u.color=c.slice(); manualChange(); }
+
+GROUPS.forEach(([name,f])=>{ const b=document.createElement('button'); b.textContent=name;
+  b.onclick=()=>selectList(units.map((u,i)=>f(u)?i:-1).filter(i=>i>=0)); ed('grpRow').appendChild(b); });
+PRESETS.forEach(([name,c])=>{ const d=document.createElement('div'); d.className='pre'; d.title=name; d.style.background=toHex(c);
+  d.onclick=()=>setColorTargets(c); ed('edPresets').appendChild(d); });
+ed('edLevel').oninput=e=>{ for(const u of targets()) u.level=e.target.value/100; ed('edLevelTxt').textContent=e.target.value+'%'; manualChange(); };
+ed('edColor').oninput=e=>setColorTargets(fromHex(e.target.value));
+ed('edMaster').oninput=e=>{ intensity=e.target.value/100; ed('edMasterTxt').textContent=e.target.value+'%'; };
+function updateEditor(){
+  const t=targets(); if(!t.length) return;
+  const all=t.length===units.length;
+  ed('edTitle').textContent=all?`ปรับ: ทุก UNIT (${total} ดวง)`:t.length===1?`ปรับ: UNIT ${t[0].id} ${t[0].name}`:`ปรับ: ${t.length} UNIT (${t.map(u=>u.id).join(', ')})`;
+  const avg=Math.round(t.reduce((a,u)=>a+u.level,0)/t.length*100);
+  if(document.activeElement!==ed('edLevel')){ ed('edLevel').value=avg; ed('edLevelTxt').textContent=avg+'%'; }
+  if(document.activeElement!==ed('edColor')) ed('edColor').value=toHex(t[0].color);
+  if(document.activeElement!==ed('edMaster')){ const m=Math.round(intensity*100); ed('edMaster').value=m; ed('edMasterTxt').textContent=m+'%'; }
+  const types=new Set(t.map(u=>u.type));
+  ed('edNote').textContent=[(types.has('cob')||types.has('mole'))?'COB/Molefay เป็นไฟขาว: สีจะถูกแปลงเป็นขาวอุ่น↔ขาวเย็น':'',
+    types.has('mh')?'MH: ยังไม่ส่งค่าสี (ตารางสียังไม่ยืนยัน) จึงแสดงเป็นสีขาว':''].filter(Boolean).join(' · ');
+}
+
+// ---- Cue list ----
+let cues=JSON.parse(localStorage.getItem('hallCues')||'[]'), cueIdx=-1;
+const snap=()=>units.map(u=>({level:u.level,color:u.color.slice(),on:u.on,aim:{pan:u.aim.pan,tilt:u.aim.tilt}}));
+function saveCues(){ localStorage.setItem('hallCues',JSON.stringify(cues)); }
+function renderCues(){
+  const L=ed('cueList'); L.innerHTML='';
+  if(!cues.length){ L.innerHTML='<div class="cueEmpty">ยังไม่มี Cue — ปรับไฟให้ได้ฉากที่ต้องการ แล้วกด ● บันทึก Cue</div>'; return; }
+  cues.forEach((c,i)=>{
+    const row=document.createElement('div'); row.className='cue'+(i===cueIdx?' cur':'');
+    row.innerHTML=`<span class="cn">${i+1}</span><span class="cname">${c.name}</span><span class="cf">เฟด ${c.fade}s</span>`;
+    row.onclick=()=>cueGoto(i);
+    const del=document.createElement('button'); del.textContent='✕'; del.title='ลบ Cue นี้';
+    del.onclick=e=>{ e.stopPropagation(); cues.splice(i,1); if(cueIdx>=cues.length) cueIdx=cues.length-1; saveCues(); renderCues(); };
+    row.appendChild(del); L.appendChild(row);
+  });
+}
+ed('cueRec').onclick=()=>{
+  const f=Math.max(0,parseFloat(ed('cueFade').value)||0);
+  cues.push({name:`Cue ${cues.length+1}`,fade:f,units:snap()}); cueIdx=cues.length-1; saveCues(); renderCues();
+};
+function cueGoto(i){
+  if(i<0||i>=cues.length) return;
+  cueIdx=i; const c=cues[i];
+  units.forEach((u,k)=>{ if(c.units[k]) fadeUnitTo(u,c.units[k],c.fade); });
+  sceneClearOwners();                                  // Cue คุมทุกดวงแล้ว ซีนที่ค้างอยู่ถือว่าปล่อย
+  renderCues();
+}
+function cueGo(){ if(cues.length) cueGoto(Math.min(cues.length-1,cueIdx+1)); }
+function cueBack(){ if(cues.length) cueGoto(Math.max(0,cueIdx-1)); }
+ed('cueGo').onclick=cueGo; ed('cueBack').onclick=cueBack;
+function stepFade(dt){
+  let any=false; for(const u of units) if(u.fade){ stepUnitFade(u,dt); any=true; }
+  if(any) barDirty=true;
+}
+renderCues();
+
+// ---- เอฟเฟกต์ ----
+const FX_TYPES=['none','chase','wave','pulse','rainbow'];
+let fx={type:'none',bpm:120,members:[],beat:0,scene:-1};   // scene = ซีนที่สั่งเอฟเฟกต์นี้ (-1 = สั่งเอง) const taps=[];
+function fxStart(){ fx.type=ed('fxType').value; fx.bpm=Math.max(20,Math.min(300,+ed('fxBpm').value||120));
+  fx.members=targets().map(u=>u.id-1); fx.beat=0; fx.scene=-1; fxLabel(); }
+function fxStop(){ fx.type='none'; fx.members=[]; fx.scene=-1; ed('fxType').value='none'; fxLabel(); }
+function fxCycle(){ const i=(FX_TYPES.indexOf(fx.type)+1)%FX_TYPES.length; ed('fxType').value=FX_TYPES[i];
+  if(FX_TYPES[i]==='none') fxStop(); else fxStart(); }
+function fxLabel(){ ed('fxState').textContent=fx.type==='none'?'ไม่มีเอฟเฟกต์':
+  `กำลังเล่น: ${ed('fxType').selectedOptions[0].text} · ${fx.members.length} UNIT · ${fx.bpm} BPM`; }
+ed('fxStart').onclick=fxStart; ed('fxStop').onclick=fxStop;
+ed('fxBpm').onchange=e=>{ fx.bpm=Math.max(20,Math.min(300,+e.target.value||120)); e.target.value=fx.bpm; fxLabel(); };
+ed('fxTap').onclick=()=>{
+  const t=performance.now(); if(taps.length&&t-taps[taps.length-1]>2000) taps.length=0;
+  taps.push(t); if(taps.length>5) taps.shift();
+  if(taps.length>=2){ fx.bpm=Math.max(20,Math.min(300,Math.round(60000*(taps.length-1)/(taps[taps.length-1]-taps[0])))); ed('fxBpm').value=fx.bpm; fxLabel(); }
+};
+function stepFx(dt){ if(fx.type!=='none') fx.beat+=dt*fx.bpm/60; }
+function fxPos(u){ return fx.type==='none'?-1:fx.members.indexOf(u.id-1); }
+function fxLevel(u){
+  const j=fxPos(u); if(j<0) return 1;
+  const N=fx.members.length, b=fx.beat;
+  if(fx.type==='chase') return (Math.floor(b)%N)===j?1:0.05;
+  if(fx.type==='wave') return 0.5+0.5*Math.sin(2*Math.PI*(b*0.5-j/N));
+  if(fx.type==='pulse') return 0.5+0.5*Math.cos(2*Math.PI*b);
+  return 1;
+}
+function fxColor(u){
+  const j=fxPos(u); if(j<0||fx.type!=='rainbow') return null;
+  return rotateHue([255,0,0],(fx.beat*45+j*360/fx.members.length)%360);
+}
+fxLabel(); updateEditor();
+
+// ================= ซีน 20 ช่อง (แบบบอร์ด KING KONG): กดแล้วไฟค้าง · กดซ้ำ = ดับ =================
+// ซีนเก็บเฉพาะ UNIT ที่เลือกตอนบันทึก → ซีนที่ใช้ไฟคนละชุดเปิดค้างพร้อมกันได้ · ติ๊ก "ทีละซีน" = กดซีนใหม่แล้วซีนเก่าดับ (เหมือน KK)
+const SCENE_N=20;
+const escS=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cleanScene(s,i){
+  if(!s||typeof s!=='object'||!s.units||typeof s.units!=='object') return null;
+  const name=String(s.name==null?'':s.name).replace(/[<>&"'`]/g,'').trim().slice(0,24)||`ซีน ${i+1}`;
+  const out={name, fade:Math.max(0,Math.min(60,Number(s.fade)||0)), units:{}};
+  for(const u of units){
+    const v=s.units[u.id]; if(!v||typeof v!=='object') continue;
+    const col=Array.isArray(v.color)&&v.color.length===3?v.color.map(x=>Math.max(0,Math.min(255,Math.round(Number(x)||0)))):WARM.slice();
+    out.units[u.id]={level:Math.max(0,Math.min(1,Number(v.level)||0)),color:col,on:v.on!==false};
+    if(u.type==='mh'&&v.aim&&Number.isFinite(Number(v.aim.pan))&&Number.isFinite(Number(v.aim.tilt)))
+      out.units[u.id].aim={pan:Math.max(-360,Math.min(360,Number(v.aim.pan))),tilt:Math.max(-89,Math.min(-10,Number(v.aim.tilt)))};
+  }
+  if(!Object.keys(out.units).length) return null;
+  if(s.fx&&typeof s.fx==='object'&&['chase','wave','pulse','rainbow'].includes(s.fx.type)){
+    const m=(Array.isArray(s.fx.members)?s.fx.members:[]).map(Number).filter(id=>out.units[id]);
+    if(m.length) out.fx={type:s.fx.type,bpm:Math.max(20,Math.min(300,Number(s.fx.bpm)||120)),members:m};
+  }
+  return out;
+}
+// ซีนตัวอย่าง 8 ซีน — สร้างจากชนิด/ตำแหน่งไฟในผัง จึงใช้ได้กับผังที่นำเข้าด้วย
+const DEMO_SCENES=[
+  ['ต้อนรับแขก',   u=>true,                          [255,214,160],0.8],
+  ['เวทีแดง',      u=>u.truss==='S',                  [255,0,0],    1],
+  ['PAR น้ำเงิน',  u=>u.type==='par',                 [40,90,255],  1],
+  ['COB ขาวเย็น',  u=>u.type==='cob',                 [200,220,255],1],
+  ['พิธีกร',       u=>u.type==='mole',                [255,214,160],1],
+  ['เต้นรำ',       u=>u.type==='par',                 [255,0,180],  1, {type:'rainbow',bpm:120}],
+  ['ประกาศรางวัล', u=>u.type!=='mh',                  [255,190,20], 1],
+  ['ม่วงชมพู',     u=>u.type==='par'||u.type==='cob', [160,60,255], 0.9]
+];
+function demoScenes(){
+  return DEMO_SCENES.map(([name,f,color,level,fxd])=>{
+    const s={name,fade:2,units:{}};
+    for(const u of units) if(f(u)) s.units[u.id]={level,color:color.slice(),on:true};
+    if(!Object.keys(s.units).length) return null;
+    if(fxd) s.fx={type:fxd.type,bpm:fxd.bpm,members:Object.keys(s.units).map(Number)};
+    return s;
+  });
+}
+function loadScenes(){
+  const raw=localStorage.getItem('hallScenes');
+  if(raw===null){                                           // เปิดครั้งแรก: ใส่ซีนตัวอย่างไว้ช่อง 1–8
+    const list=Array.from({length:SCENE_N},(_,i)=>i<DEMO_SCENES.length?demoScenes()[i]:null);
+    try{ localStorage.setItem('hallScenes',JSON.stringify(list)); }catch(e){}
+    return list;
+  }
+  let a=[]; try{ a=JSON.parse(raw); }catch(e){}
+  return Array.from({length:SCENE_N},(_,i)=>cleanScene(Array.isArray(a)?a[i]:null,i));
+}
+const scnOpt=(()=>{ try{ return JSON.parse(localStorage.getItem('hallSceneOpts')||'{}')||{}; }catch(e){ return {}; } })();
+const scn={list:loadScenes(), owner:{}, armed:false, solo:!!scnOpt.solo, fade:Number.isFinite(scnOpt.fade)?scnOpt.fade:2, last:-1};
+function saveScenes(){ localStorage.setItem('hallScenes',JSON.stringify(scn.list)); }
+function saveSceneOpts(){ localStorage.setItem('hallSceneOpts',JSON.stringify({solo:scn.solo,fade:scn.fade})); }
+const sceneActive=i=>Object.values(scn.owner).includes(i);   // ซีนยังคุมไฟอยู่อย่างน้อย 1 UNIT
+function sceneClearOwners(){ scn.owner={}; renderScenes(); }
+
+function sceneRecord(i){
+  const t=targets(); if(!t.length) return;
+  const old=scn.list[i];
+  if(old&&!confirm(`ช่อง ${i+1} มีซีน "${old.name}" อยู่แล้ว บันทึกทับ?`)) return;
+  const s={name:old?old.name:`ซีน ${i+1}`, fade:scn.fade, units:{}};
+  for(const u of t){ s.units[u.id]={level:u.level,color:u.color.slice(),on:u.on};
+    if(u.type==='mh') s.units[u.id].aim={pan:Math.round(u.aim.pan*10)/10,tilt:Math.round(u.aim.tilt*10)/10}; }
+  if(fx.type!=='none'){
+    const m=fx.members.map(j=>units[j].id).filter(id=>s.units[id]);
+    if(m.length) s.fx={type:fx.type,bpm:fx.bpm,members:m};
+  }
+  scn.list[i]=s; saveScenes();
+  for(const k of Object.keys(scn.owner)) if(scn.owner[k]===i) delete scn.owner[k];
+  for(const id of Object.keys(s.units)) scn.owner[id]=i;   // สิ่งที่อยู่บนเวทีตอนนี้คือซีนนี้
+  if(s.fx) fx.scene=i;
+  scn.last=i; sceneArm(false);
+}
+// ปล่อยซีน: ดวงที่ซีนนี้คุมอยู่เฟดดับ (ยกเว้นดวงใน keep ที่ซีนใหม่จะคุมต่อ)
+function sceneRelease(i,keep){
+  const s=scn.list[i], dur=s?s.fade:scn.fade;
+  for(const u of units){
+    if(scn.owner[u.id]!==i) continue;
+    delete scn.owner[u.id];
+    if(keep&&keep[u.id]) continue;
+    fadeUnitTo(u,{level:0,color:u.color,on:u.on},dur);
+  }
+  if(fx.scene===i) fxStop();
+}
+function sceneGo(i,forceOn){
+  const s=scn.list[i]; if(!s) return;
+  if(sceneActive(i)&&!forceOn){ sceneRelease(i); renderScenes(); return; }   // กดซ้ำ = ดับ
+  if(scn.solo) for(let k=0;k<SCENE_N;k++) if(k!==i&&sceneActive(k)) sceneRelease(k,s.units);
+  for(const u of units){ const v=s.units[u.id]; if(!v) continue; fadeUnitTo(u,v,s.fade); scn.owner[u.id]=i; }
+  // เอฟเฟกต์เดิม: ถ้าซีนเจ้าของไม่ค้างแล้วให้หยุด · ดวงที่ซีนใหม่ยึดไปให้ออกจากเอฟเฟกต์
+  if(fx.type!=='none'){
+    if(fx.scene>=0&&fx.scene!==i&&!sceneActive(fx.scene)) fxStop();
+    else { fx.members=fx.members.filter(j=>!s.units[units[j].id]); if(!fx.members.length) fxStop(); else fxLabel(); }
+  }
+  if(s.fx){
+    fx.type=s.fx.type; fx.bpm=s.fx.bpm; fx.beat=0; fx.scene=i;
+    fx.members=units.map((u,j)=>j).filter(j=>s.fx.members.includes(units[j].id));
+    ed('fxType').value=fx.type; ed('fxBpm').value=fx.bpm; fxLabel();
+  }
+  scn.last=i; renderScenes();
+}
+function sceneStep(d){                                      // จอย: ไล่ซีนถัดไป/ก่อนหน้า (ทีละซีน)
+  const used=scn.list.map((s,i)=>s?i:-1).filter(i=>i>=0); if(!used.length) return;
+  let k=used.indexOf(scn.last);
+  k=k<0?(d>0?0:used.length-1):(k+d+used.length)%used.length;
+  const i=used[k], s=scn.list[i];
+  for(let j=0;j<SCENE_N;j++) if(j!==i&&sceneActive(j)) sceneRelease(j,s.units);
+  sceneGo(i,true);
+}
+function sceneReleaseAll(){                                 // ดับทุกดวง (เฟด) และปล่อยทุกซีน
+  for(const u of units) fadeUnitTo(u,{level:0,color:u.color,on:u.on},scn.fade);
+  scn.owner={}; if(fx.type!=='none') fxStop(); renderScenes();
+}
+function sceneArm(on){ scn.armed=on; renderScenes(); }
+function sceneColor(s){                                     // สีเฉลี่ยของไฟที่เปิดในซีน (แถบสีใต้ปุ่ม)
+  let r=0,g2=0,b=0,n=0;
+  for(const u of units){ const v=s.units[u.id]; if(!v||!v.on||v.level<0.05) continue;
+    const c=realColorOf(u.type,v.color); r+=c[0]*v.level; g2+=c[1]*v.level; b+=c[2]*v.level; n+=v.level; }
+  return n?[r/n,g2/n,b/n].map(Math.round).join(','):null;
+}
+function sceneHint(){
+  const h=ed('scnHint'); if(!h) return;
+  const t=targets();
+  h.textContent=scn.armed
+    ?`เลือกช่องที่จะบันทึก (คลิก หรือกดเลข 1–0 · Shift = 11–20) — จะบันทึก ${t.length===units.length?'ทุก UNIT':t.length+' UNIT ที่เลือก ('+t.map(u=>u.id).join(', ')+')'}${fx.type!=='none'?' + เอฟเฟกต์ที่เล่นอยู่':''} · Esc = ยกเลิก`
+    :'คลิกซีน = ติดค้าง · คลิกซ้ำ = ดับ · คลิกขวา = ชื่อ/เฟด/ลบ · คีย์บอร์ด 1–0 = ซีน 1–10, Shift+1–0 = 11–20';
+}
+function renderScenes(){
+  const G=ed('scnGrid'); if(!G) return;
+  G.innerHTML='';
+  scn.list.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='scn'+(s?'':' empty')+(s&&sceneActive(i)?' on':'')+(scn.armed?' arm':'');
+    const col=s&&sceneColor(s);
+    b.innerHTML=`<span class="sn">${i+1}</span><span class="st">${s?escS(s.name):'ว่าง'}</span>`+
+      (s?`<span class="sm">${Object.keys(s.units).length} UNIT${s.fx?' · FX':''} · ${s.fade}s</span>`:'')+
+      (col?`<span class="sc" style="background:rgb(${col})"></span>`:'');
+    b.title=s?`${s.name}\n${units.filter(u=>s.units[u.id]).map(u=>`${u.id} ${u.name}`).join(', ')}\nเฟด ${s.fade} วินาที${s.fx?' · มีเอฟเฟกต์':''}${Object.values(s.units).some(v=>v.aim)?' · มีตำแหน่ง Beam':''}`
+      :(scn.armed?'คลิกเพื่อบันทึกลงช่องนี้':'ช่องว่าง — กด ● บันทึก แล้วคลิกช่องนี้');
+    b.onclick=()=>scn.armed?sceneRecord(i):sceneGo(i);
+    b.oncontextmenu=e=>{ e.preventDefault(); sceneMenu(i,e); };
+    G.appendChild(b);
+  });
+  ed('scnRec').classList.toggle('armed',scn.armed);
+  ed('scnRec').textContent=scn.armed?'● เลือกช่อง…':'● บันทึก';
+  sceneHint();
+}
+let scnMenuIdx=-1;
+function sceneMenu(i,e){
+  const s=scn.list[i]; if(!s) return;
+  scnMenuIdx=i; const M=ed('scnMenu');
+  ed('smNo').textContent=i+1; ed('smName').value=s.name; ed('smFade').value=s.fade;
+  M.style.display='block';
+  M.style.left=Math.min(innerWidth-M.offsetWidth-8,Math.max(8,e.clientX-120))+'px';
+  M.style.top=Math.max(8,e.clientY-M.offsetHeight-10)+'px';
+  ed('smName').focus(); ed('smName').select();
+}
+function sceneMenuClose(){ ed('scnMenu').style.display='none'; scnMenuIdx=-1; }
+ed('smSave').onclick=()=>{ const s=scn.list[scnMenuIdx]; if(s){
+    s.name=String(ed('smName').value).replace(/[<>&"'`]/g,'').trim().slice(0,24)||`ซีน ${scnMenuIdx+1}`;
+    s.fade=Math.max(0,Math.min(60,parseFloat(ed('smFade').value)||0)); saveScenes(); renderScenes(); }
+  sceneMenuClose(); };
+ed('smDel').onclick=()=>{ const i=scnMenuIdx, s=scn.list[i];
+  if(s&&confirm(`ลบซีน ${i+1} "${s.name}"?`)){ if(sceneActive(i)) sceneRelease(i); scn.list[i]=null; saveScenes(); renderScenes(); }
+  sceneMenuClose(); };
+ed('smCancel').onclick=sceneMenuClose;
+ed('smName').onkeydown=e=>{ if(e.key==='Enter') ed('smSave').click(); if(e.key==='Escape') sceneMenuClose(); };
+
+ed('scnRec').onclick=()=>sceneArm(!scn.armed);
+ed('scnDemo').onclick=()=>{
+  const used=scn.list.slice(0,DEMO_SCENES.length).filter(Boolean).length;
+  if(!confirm(`ใส่ซีนตัวอย่าง ${DEMO_SCENES.length} ซีนลงช่อง 1–${DEMO_SCENES.length}?`+(used?`\n\nซีนเดิมในช่องเหล่านี้ (${used} ซีน) จะถูกแทน`:''))) return;
+  const demo=demoScenes();
+  demo.forEach((s,i)=>{ if(sceneActive(i)) sceneRelease(i); scn.list[i]=s; });
+  saveScenes(); renderScenes();
+};
+ed('scnOff').onclick=sceneReleaseAll;
+ed('scnFade').value=scn.fade;
+ed('scnFade').onchange=e=>{ scn.fade=Math.max(0,Math.min(60,parseFloat(e.target.value)||0)); e.target.value=scn.fade; saveSceneOpts(); };
+ed('scnSolo').checked=scn.solo;
+ed('scnSolo').onchange=e=>{ scn.solo=e.target.checked; saveSceneOpts(); };
+ed('scnFold').onclick=()=>{ const P=ed('scnPanel'); P.classList.toggle('fold'); ed('scnFold').textContent=P.classList.contains('fold')?'▴':'▾'; };
+ed('scnExport').onclick=()=>{
+  const data={format:'dmx-hall-scenes',version:1,patch:PATCH.source,savedAt:new Date().toISOString(),scenes:scn.list};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='ซีนไฟ-DMX-Hall.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+ed('scnImport').onclick=()=>ed('scnFile').click();
+ed('scnFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const d=JSON.parse((await f.text()).replace(/^﻿/,''));
+    if(!d||d.format!=='dmx-hall-scenes'||!Array.isArray(d.scenes)) throw new Error('ไม่ใช่ไฟล์ซีนของแอปนี้');
+    const list=Array.from({length:SCENE_N},(_,i)=>cleanScene(d.scenes[i],i));
+    const n=list.filter(Boolean).length;
+    if(!confirm(`โหลด ${n} ซีนจากไฟล์ แทนซีนที่มีอยู่ทั้งหมด?${d.patch&&d.patch!==PATCH.source?`\n\nไฟล์นี้ทำจากผัง "${d.patch}" ซึ่งไม่ใช่ผังที่ใช้อยู่`:''}`)) return;
+    scn.list=list; scn.owner={}; saveScenes(); renderScenes();
+  }catch(err){ alert('โหลดซีนไม่ได้: '+err.message); }
+};
+addEventListener('keydown',e=>{
+  if(wiz.open) return;
+  const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA') return;
+  if(e.key==='Escape'){ if(scn.armed) sceneArm(false); sceneMenuClose(); return; }
+  const m=/^Digit(\d)$/.exec(e.code||''); if(!m||e.ctrlKey||e.altKey||e.metaKey) return;
+  const i=(+m[1]||10)+(e.shiftKey?10:0)-1;
+  if(scn.armed) sceneRecord(i); else sceneGo(i);
+  e.preventDefault();
+});
+renderScenes();
+
+// ================= เล็ง Beam: คลิกตัวไฟในภาพ = เลือก · คลิก/ลากบนพื้นหรือเวที = Beam ที่เลือกส่องไปจุดนั้น =================
+let pickList=[];                                            // ตำแหน่งตัวไฟบนจอ (draw() เติมให้ทุกเฟรม)
+const aimUI={on:false,drag:false,hover:null};
+const AIM_SPOTS={center:[0,0,2], floor:[0,0,7]};           // กลางเวที · ฟลอร์หน้าเวที (ม. จากผนังเวที)
+// จุดบนพื้น (y=0) หรือบนผนังเวที (z=0) ที่อยู่ใต้เมาส์ — กลับสมการของ P()
+function screenToWorld(sx,sy){
+  const f=Math.min(W*0.95,H*1.25), hy=H*0.47, hw=HALL.roomW/2;
+  if(sy>hy+1){
+    const d=f*cam.y/(sy-hy), z=cam.z-d, x=cam.x+(sx-W/2)*d/f;
+    if(z>=0) return [Math.max(-hw,Math.min(hw,x)),0,Math.min(HALL.roomD-1,z)];
+  }
+  const d=cam.z, x=cam.x+(sx-W/2)*d/f, y=cam.y-(sy-hy)*d/f;
+  return [Math.max(-hw,Math.min(hw,x)),Math.max(0,Math.min(HALL.roomH,y)),0];
+}
+// Pan/Tilt ที่ทำให้ Beam ตกที่จุด [x,y,z] (ระบบเดียวกับภาพ 3 มิติ แล้วจำกัดขอบเขตเหมือนค่า DMX)
+function aimAt(u,[px,py,pz]){
+  const dx=px-u.x, dy=py-u.y, dz=pz-u.z, sign=u.truss==='F'?-1:1;
+  let pan=Math.atan2(dx,sign*dz)*180/Math.PI;
+  const ref=u.aim.pan;                                       // เลือกมุมที่ใกล้ตำแหน่งปัจจุบัน หัวจะไม่หมุนอ้อมรอบ
+  while(pan-ref>180) pan-=360;
+  while(pan-ref<-180) pan+=360;
+  if(pan>PAN_MAX) pan-=360; if(pan<-PAN_MAX) pan+=360;
+  const tilt=Math.atan2(dy,Math.hypot(dx,dz))*180/Math.PI;
+  return mhClamp(u,{pan,tilt});
+}
+const selBeams=()=>targets().filter(u=>u.type==='mh');
+function aimSet(list,pointFor){                             // ตั้งทิศ Beam ที่เลือก (ยกเลิกเฟดของดวงนั้น)
+  for(const u of list){ u.aim=aimAt(u,pointFor(u)); u.fade=null; }
+  barDirty=true; aimNote();
+}
+function aimNote(msg){
+  const el=ed('aimNote'); if(!el) return;
+  if(msg){ el.textContent=msg; return; }
+  const b=selBeams(), others=targets().length-b.length;
+  el.textContent=!b.length
+    ?'เลือก Beam ก่อน: กดปุ่มกลุ่ม MH หรือคลิกตัว Beam ในภาพ (PAR/COB/Molefay เป็นไฟติดตาย หมุนไม่ได้)'
+    :(aimUI.on?'คลิกหรือลากบนพื้น/เวทีในภาพ = Beam ที่เลือกส่องไปจุดนั้น · ':'')+
+      b.map(u=>`Beam ${u.id}: Pan ${Math.round(u.aim.pan)}° Tilt ${Math.round(u.aim.tilt)}°`).join(' · ')+
+      (others>0?` · (อีก ${others} UNIT ที่เลือกเป็นไฟติดตาย)`:'');
+}
+function aimMode(on){
+  aimUI.on=on; aimUI.drag=false;
+  const b=ed('aimMode'); b.classList.toggle('aimOn',on); b.textContent=on?'🎯 เล็งด้วยเมาส์: เปิด (Esc = ปิด)':'🎯 เล็งด้วยเมาส์: ปิด';
+  cv.style.cursor=on?'crosshair':''; aimNote();
+}
+function pickAt(x,y){
+  let best=null;
+  for(const p of pickList){ const d=Math.hypot(p.x-x,p.y-y); if(d<14&&(!best||d<best.d)) best={u:p.u,d}; }
+  return best&&best.u;
+}
+function aimToScreen(sx,sy){
+  const b=selBeams(); if(!b.length){ aimNote(); return; }
+  const pt=screenToWorld(sx,sy); aimSet(b,()=>pt);
+}
+cv.addEventListener('pointerdown',e=>{
+  const u=pickAt(e.clientX,e.clientY);
+  if(u){ const i=u.id-1; (e.ctrlKey||e.shiftKey||e.metaKey)?toggleSel(i):selectOnly(i); return; }
+  if(!aimUI.on) return;
+  aimUI.drag=true; try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  aimToScreen(e.clientX,e.clientY);
+});
+cv.addEventListener('pointermove',e=>{
+  if(aimUI.on&&aimUI.drag){ aimToScreen(e.clientX,e.clientY); return; }
+  const u=pickAt(e.clientX,e.clientY); aimUI.hover=u||null;
+  cv.style.cursor=u?'pointer':(aimUI.on?'crosshair':'');
+});
+cv.addEventListener('pointerup',()=>{ aimUI.drag=false; });
+cv.addEventListener('pointerleave',()=>{ aimUI.hover=null; });
+ed('aimMode').onclick=()=>aimMode(!aimUI.on);
+ed('aimCenter').onclick=()=>aimSet(selBeams(),()=>AIM_SPOTS.center);
+ed('aimFloor').onclick=()=>aimSet(selBeams(),()=>AIM_SPOTS.floor);
+ed('aimFan').onclick=()=>{                                  // กระจาย Beam ที่เลือกเรียงซ้าย→ขวาทั่วเวที
+  const b=selBeams().slice().sort((a,c)=>a.x-c.x), hw=HALL.roomW/2-2;
+  aimSet(b,u=>{ const k=b.indexOf(u); return [b.length>1?-hw+2*hw*k/(b.length-1):0,0,2]; });
+};
+ed('aimHome').onclick=()=>{ for(const u of selBeams()){ u.aim={pan:u.basePan,tilt:u.baseTilt}; u.fade=null; } aimNote(); };
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&aimUI.on) aimMode(false); });
+aimNote();
+
+// ================= drawing =================
+function poly(pts){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();}
+function drawRoom(){
+  g.globalCompositeOperation='source-over';
+  g.fillStyle='#04040a';g.fillRect(0,0,W,H);
+  const hw=HALL.roomW/2, rh=HALL.roomH, fz=HALL.roomD-1;
+  const line=(a,b)=>{g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();};
+  // เพดาน
+  poly([P(-hw,rh,0),P(hw,rh,0),P(hw,rh,fz),P(-hw,rh,fz)]);g.fillStyle='#0b0b11';g.fill();
+  // ผนังข้างไม้ระแนง (ตามรูปห้องจริง)
+  for(const sx of [-hw,hw]){
+    poly([P(sx,0,0),P(sx,rh,0),P(sx,rh,fz),P(sx,0,fz)]);g.fillStyle='#1a120c';g.fill();
+    g.strokeStyle='#ffffff0a';g.lineWidth=1;
+    for(let z=0.4;z<fz;z+=0.5) line(P(sx,0.4,z),P(sx,rh-0.6,z));
+  }
+  // ผนังเวที
+  poly([P(-hw,0,0),P(hw,0,0),P(hw,rh,0),P(-hw,rh,0)]);g.fillStyle='#0e0e17';g.fill();
+  g.strokeStyle='#ffffff08';
+  for(let x=-hw+0.4;x<hw;x+=0.5) line(P(x,0.4,0),P(x,rh-0.6,0));
+  // จอ LED ฝั่งซ้ายของผนังเวที (ตามรูป)
+  poly([P(-hw+0.8,1.3,0),P(-0.8,1.3,0),P(-0.8,4.9,0),P(-hw+0.8,4.9,0)]);g.fillStyle='#0a1630';g.fill();
+  g.strokeStyle='#2a3f7a';g.lineWidth=1.5;g.stroke();
+  // พื้น
+  const fl=g.createLinearGradient(0,P(0,0,0)[1],0,H);
+  fl.addColorStop(0,'#17171f');fl.addColorStop(1,'#0a0a0f');
+  poly([P(-hw,0,0),P(hw,0,0),P(hw,0,fz),P(-hw,0,fz)]);g.fillStyle=fl;g.fill();
+  g.strokeStyle='#ffffff0e';g.lineWidth=1;
+  for(let z=0;z<=fz;z+=2) line(P(-hw,0,z),P(hw,0,z));
+  for(let x=-hw;x<=hw;x+=1.5) line(P(x,0,0),P(x,0,fz));
+  // ขอบเวที
+  g.strokeStyle='#ffffff25';g.lineWidth=2;
+  line(P(-hw+0.3,0,4),P(hw-0.3,0,4));
+  // ทรัส
+  g.strokeStyle='#4a4a52';g.lineWidth=3;
+  for(const [y,z] of TRUSSES) line(P(-hw+0.4,y,z),P(hw-0.4,y,z));
+}
+
+function draw(isOn,aim){
+  drawRoom();
+  const lamps=[];
+  for(const u of units){
+    const {pan,tilt}=aim(u), on=isOn(u);
+    const sign=u.truss==='F'?-1:1;
+    const pr=pan*Math.PI/180, tr=-tilt*Math.PI/180;
+    const dx=Math.sin(pr)*Math.cos(tr), dy=-Math.sin(tr), dz=sign*Math.cos(pr)*Math.cos(tr);
+    const down=dy<-0.05;                               // ส่องลงพื้น · ถ้าส่องขึ้น/แนวนอน ให้ลำแสงยาวถึงเพดาน (ไม่เกิน 15 ม.)
+    const run=down?u.y/-dy:Math.min(15,(HALL.roomH-u.y)/Math.max(dy,0.05));
+    const half=HALF[u.type]*Math.PI/180;
+    const r=run*Math.tan(half);
+    for(let i=0;i<u.n;i++){
+      const lx=u.n>1?u.x+(i-(u.n-1)/2)*u.spread/(u.n-1):u.x;
+      const hx=lx+dx*run, hy=down?0:u.y+dy*run, hz=u.z+dz*run;
+      lamps.push({u,on,lx,hx,hy,hz,r,down});
+    }
+  }
+  // fixtures bodies
+  pickList=[];
+  for(const l of lamps){
+    const p=P(l.lx,l.u.y,l.u.z);
+    g.fillStyle='#2a2a30';g.beginPath();g.arc(p[0],p[1]+2,l.u.type==='mh'?6:4,0,7);g.fill();
+    pickList.push({u:l.u,x:p[0],y:p[1]+2});
+  }
+  g.globalCompositeOperation='lighter';
+  for(const l of lamps){
+    const lv=l.u.outLevel??l.u.level??1;
+    if(!l.on||lv<0.01) continue;
+    const u=l.u,[r,gc,b]=realColor(u);
+    const p0=P(l.lx,u.y,u.z), ph=P(l.hx,l.hy,l.hz);
+    const pl=P(l.hx-l.r,l.hy,l.hz), pr2=P(l.hx+l.r,l.hy,l.hz);
+    const al=ALPHA[u.type]*intensity*lv;
+    const gr=g.createLinearGradient(p0[0],p0[1],ph[0],ph[1]);
+    gr.addColorStop(0,`rgba(${r},${gc},${b},${al})`);
+    gr.addColorStop(1,`rgba(${r},${gc},${b},${al*0.25})`);
+    g.fillStyle=gr;
+    poly([p0,pl,pr2]);g.fill();
+    // floor pool
+    if(l.down){
+    const rx=Math.max(3,Math.abs(pr2[0]-pl[0])/2), ry=rx*0.3;
+    const rg=g.createRadialGradient(ph[0],ph[1],0,ph[0],ph[1],rx);
+    rg.addColorStop(0,`rgba(${r},${gc},${b},${Math.min(1,al*1.5)})`);
+    rg.addColorStop(1,`rgba(${r},${gc},${b},0)`);
+    g.save();g.translate(ph[0],ph[1]);g.scale(1,ry/rx);g.translate(-ph[0],-ph[1]);
+    g.fillStyle=rg;g.beginPath();g.arc(ph[0],ph[1],rx,0,7);g.fill();g.restore();
+    }
+    // lens glow
+    const lg=g.createRadialGradient(p0[0],p0[1],0,p0[0],p0[1],14);
+    lg.addColorStop(0,`rgba(${r},${gc},${b},${intensity*lv})`);lg.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=lg;g.fillRect(p0[0]-14,p0[1]-14,28,28);
+  }
+  g.globalCompositeOperation='source-over';
+  // เล็ง Beam: วงรอบดวงที่เลือก · เป้าบนพื้นของ Beam · เลข UNIT
+  if(aimUI.on||aimUI.hover){
+    const sel=new Set(targets()), shown=new Set();
+    g.lineWidth=2; g.font='bold 11px system-ui'; g.textAlign='center';
+    for(const l of lamps){
+      const p=P(l.lx,l.u.y,l.u.z), on=sel.has(l.u)&&sel.size<units.length;
+      if(aimUI.on&&!shown.has(l.u)){                     // เลข UNIT: Beam อยู่เหนือตัวไฟ · ไฟอื่นอยู่ใต้ (ไม่ทับกัน)
+        shown.add(l.u); const c=P(l.u.x,l.u.y,l.u.z);
+        g.fillStyle=on?'#fb0':(l.u.type==='mh'?'#cde':'#999'); g.fillText(l.u.id,c[0],l.u.type==='mh'?c[1]-10:c[1]+19); }
+      if(aimUI.hover===l.u){ g.strokeStyle='#fff8'; g.beginPath(); g.arc(p[0],p[1]+2,11,0,7); g.stroke(); }
+      if(!aimUI.on||!on) continue;
+      g.strokeStyle='#fb0'; g.beginPath(); g.arc(p[0],p[1]+2,11,0,7); g.stroke();
+      if(l.u.type==='mh'){
+        const h=P(l.hx,l.hy,l.hz);
+        g.strokeStyle='#fb0d'; g.beginPath(); g.ellipse(h[0],h[1],13,l.down?5:13,0,0,7);
+        g.moveTo(h[0]-17,h[1]); g.lineTo(h[0]+17,h[1]); g.moveTo(h[0],h[1]-8); g.lineTo(h[0],h[1]+8); g.stroke();
+      }
+    }
+  }
+  // label
+  g.fillStyle='#8a8a99';g.font='12px system-ui';g.textAlign='right';
+  g.fillText(`${total} ดวง · ${units.length} UNIT · ห้อง ${HALL.roomW}×${HALL.roomD}×${HALL.roomH} ม.`,W-12,20);
+}
+// ไฟล์ .hex ของ dmx_bridge.ino v2 (DmxOutFast: BREAK ~100 µs, ~40 เฟรม/วินาที) คอมไพล์สำหรับ Arduino Uno เมื่อ 25 พ.ย. 2026
+const DMX_BRIDGE_HEX=":100000000C9402010C942A010C942A010C942A01EC\n:100010000C942A010C942A010C942A010C942A01B4\n:100020000C942A010C94EA040C942A010C942A01E1\n:100030000C942A010C942A010C942A010C942A0194\n:100040000C9448040C942A010C94B8040C94920467\n:100050000C942A010C942A010C942A010C942A0174\n:100060000C942A010C942A010000000800020100EF\n:100070000003040700000000000000000000000072\n:10008000240027002A0001020408102040800102F9\n:1000900004081020010204081020000000002500C0\n:1000A00028002B00040404040404040402020202D5\n:1000B00002020303030303036D6F6E69746F720022\n:1000C0007765620020626C61636B6F75743D002020\n:1000D000686F73743D00206261643D00206F6B3D6A\n:1000E00000504F4E4720444D582D425249444745F9\n:1000F0002076322063683D00524541445920444DEA\n:10010000582D42524944474520763200E0B884E0F9\n:10011000B8B3E0B8AAE0B8B1E0B988E0B8873A204F\n:10012000313D323535207C20312D31363D30207C3B\n:1001300020622028626C61636B6F757429207C20BB\n:1001400070696E67207C2068656C70004F4B2000E2\n:1001500045525220E0B88AE0B988E0B8ADE0B887EF\n:1001600020312D32353620E0B884E0B988E0B8B2CD\n:1001700020302D3235350045525220E0B8A3E0B88A\n:10018000B9E0B89BE0B981E0B89AE0B89AE0B984E8\n:10019000E0B8A1E0B988E0B896E0B8B9E0B881204D\n:1001A000E0B89EE0B8B4E0B8A1E0B89EE0B98C2019\n:1001B00068656C70004F4B20626C61636B6F757487\n:1001C0000045525220E0B89AE0B8A3E0B8A3E0B8E6\n:1001D00097E0B8B1E0B894E0B8A2E0B8B2E0B8A750\n:1001E000E0B980E0B881E0B8B4E0B8990054494D76\n:1001F000454F5554202D3E20424C41434B4F5554C2\n:100200000000350811241FBECFEFD8E0DEBFCDBF00\n:1002100011E0A0E0B1E0EEE5F1E102C005900D9241\n:10022000AE32B107D9F723E0AEE2B1E001C01D92D2\n:10023000A932B207E1F711E0C2E0D1E004C0219792\n:10024000FE010E948F08C130D107C9F70E946D05D9\n:100250000C94AD080C940000CF93DF93FC0120E0D8\n:1002600060E070E0CB01D081AD2FB0E0AD58BE4F63\n:10027000CC9130ED3C0F3A30F0F4AAE0B0E09B01B5\n:10028000AC010E9484082C2FCC0F330B2053310972\n:10029000032E000C440B550B620F731F841F951F18\n:1002A000613A26E8720721E08207910534F4DF5FA6\n:1002B000D08321E0D8CF211103C06FEF7FEFCB01B6\n:1002C000DF91CF910895AF92BF92CF92DF92EF92DC\n:1002D000FF920F931F93CF93DF936C017B018B01F0\n:1002E000040F151FEB015E01AE18BF08C017D10740\n:1002F00059F06991D601ED91FC910190F081E02DCA\n:10030000C6010995892B79F7C501DF91CF911F911E\n:100310000F91FF90EF90DF90CF90BF90AF90089536\n:10032000FC01538D448D252F30E0842F90E0821BFB\n:10033000930B541710F0CF96089501970895FC0180\n:10034000918D828D981761F0A28DAE0FBF2FB11DD8\n:100350005D968C91928D9F5F9F73928F90E0089530\n:100360008FEF9FEF0895FC01918D828D981731F0EA\n:10037000828DE80FF11D858D90E008958FEF9FEF3E\n:100380000895FC01918D228D892F90E0805C9F4F14\n:10039000821B91098F73992708958BE891E00E9441\n:1003A000C10121E0892B09F420E0822F089580E02B\n:1003B00090E0892B29F00E94CD0181110C9400005E\n:1003C0000895FC01A48DA80FB92FB11DA35ABF4FEA\n:1003D0002C91848D90E001968F739927848FA68944\n:1003E000B7892C93A089B1898C91837080648C9398\n:1003F000938D848D981306C00288F389E02D808147\n:100400008F7D80830895EF92FF920F931F93CF9378\n:10041000DF93EC0181E0888F9B8D8C8D98131AC03F\n:10042000E889F989808185FF15C09FB7F894EE8926\n:10043000FF896083E889F989808183708064808383\n:100440009FBF81E090E0DF91CF911F910F91FF90CE\n:10045000EF900895F62E0B8D10E00F5F1F4F0F7376\n:100460001127E02E8C8D8E110CC00FB607FCFACF31\n:10047000E889F989808185FFF5CFCE010E94E101ED\n:10048000F1CFEB8DEC0FFD2FF11DE35AFF4FF08202\n:100490009FB7F8940B8FEA89FB8980818062CFCF68\n:1004A0000F931F93CF93DF938C01D0E0C0E0F8014E\n:1004B000EC0FFD1F6491662341F08BE891E00E94F0\n:1004C0000302892B11F02196F2CFCE01DF91CF915B\n:1004D0001F910F910895CF93DF93EC01888D8823AE\n:1004E000B9F0AA89BB89E889F9898C9185FD03C097\n:1004F000808186FD0DC00FB607FCF7CF8C9185FF7C\n:10050000F2CF808185FFEDCFCE010E94E101E9CFDE\n:10051000DF91CF910895CF93DF931F92CDB7DEB7D0\n:10052000898320912E013981E0912F01F0913001D2\n:10053000822F90E080959095F894008008220082A8\n:100540004BE000C05DE000005A95E9F7008008220A\n:100550000894379508F4022A00824A9599F778940E\n:100560000F90DF91CF91089581E0809328038091CF\n:10057000000190E09C012C553F4FF9014491E42F7C\n:10058000F0E0EE0FFF1FE656FF4F45915491509358\n:10059000300140932F01AC014A575F4FFA0164913B\n:1005A00060932E0188599F4FFC018491FA01449178\n:1005B000F90124912223D9F0882359F0833009F4DA\n:1005C00047C008F03AC0813009F448C0823009F4CD\n:1005D00049C0E22FF0E0EE0FFF1FE656FF4FA59156\n:1005E000B4918FB7F894EC91E42BEC938FBF80918A\n:1005F000000190E0FC01EA57FF4F24918C559F4F7A\n:10060000FC018491882399F090E0880F991FFC01E8\n:10061000E458FF4FA591B491FC01E656FF4F859138\n:1006200094918FB7F894EC91E22BEC938FBF80916B\n:10063000700081608093700008958730B1F0883039\n:10064000D1F0843009F0C5CF809180008F7D03C048\n:10065000809180008F7780938000BBCF84B58F77A7\n:1006600084BDB7CF84B58F7DFBCF8091B0008F77ED\n:100670008093B000AECF8091B0008F7DF9CF1F93F3\n:10068000CF93DF93EC01162F80912803811102C0D4\n:100690000E94B402CE0101978F3F910509F078F4D2\n:1006A00020910201309103012C173D0720F4D093D3\n:1006B0000301C0930201885D9D4FFC011083DF910F\n:1006C000CF911F910895CF93DF93C1E0D0E060E018\n:1006D000CE010E943F032196C130DC07C1F781E0C3\n:1006E00080930101DF91CF9108958F929F92AF92F5\n:1006F000BF920F931F93CF93DF93CDB7DEB7A19730\n:100700000FB6F894DEBF0FBECDBF19A2423008F479\n:100710004AE08E010F5D1F4F842E912CB12CA12C2D\n:10072000A50194010E946208E62FB901CA01EA30CE\n:1007300044F5E05DD801EE938D01232B242B252B6E\n:1007400079F790E080E0109769F0FD0101900020BA\n:10075000E9F73197AF014A1B5B0BBD018BE891E0D4\n:100760000E946301A1960FB6F894DEBF0FBECDBF05\n:10077000DF91CF911F910F91BF90AF909F908F907D\n:100780000895E95CD7CF42E050E066E171E08BE884\n:1007900091E00C946301CF93DF930E945002EC012F\n:1007A0000E94C3038C0F9D1FDF91CF910895CF92BC\n:1007B000DF92EF92FF92CF93DF9397FF1BC06B0105\n:1007C0007C016DE28BE891E00E940302EC01662758\n:1007D0007727CB016C197D098E099F094AE00E9499\n:1007E00075038C0F9D1FDF91CF91FF90EF90DF90ED\n:1007F000CF9008954AE0DF91CF91FF90EF90DF9086\n:10080000CF900C94750381EE90E00E9450024AE074\n:1008100060E071E080E090E00E9475038CED90E074\n:100820000E94500260913301709134018091350132\n:10083000909136014AE00E94750386ED90E00E9497\n:10084000500260915A0170915B0180915C0190911E\n:100850005D014AE00E9475038FEC90E00E94500217\n:1008600080916901811111C088EB90E00E945002D3\n:1008700084EC90E00E9450026091010170E090E0F1\n:1008800080E00E94D7030C94C30380EC90E0EECF8D\n:100890001F920F920FB60F9211242F933F938F93B5\n:1008A0009F93AF93BF9380916F0190917001A0913E\n:1008B0007101B091720130916E0123E0230F2D3749\n:1008C00058F50196A11DB11D20936E0180936F0113\n:1008D00090937001A0937101B093720180916A01AD\n:1008E00090916B01A0916C01B0916D010196A11DD9\n:1008F000B11D80936A0190936B01A0936C01B0933A\n:100900006D01BF91AF919F918F913F912F910F906A\n:100910000FBE0F901F90189526E8230F0296A11D79\n:10092000B11DD2CF1F920F920FB60F9211242F93A9\n:100930003F934F935F936F937F938F939F93AF9367\n:10094000BF93EF93FF938BE891E00E94E101FF9149\n:10095000EF91BF91AF919F918F917F916F915F9137\n:100960004F913F912F910F900FBE0F901F901895B0\n:100970001F920F920FB60F9211242F938F939F9374\n:10098000EF93FF93E0919B01F0919C018081E091B6\n:10099000A101F091A20182FD1BC090818091A40170\n:1009A0008F5F8F732091A501821741F0E091A40120\n:1009B000F0E0E557FE4F958F8093A401FF91EF91F2\n:1009C0009F918F912F910F900FBE0F901F901895B0\n:1009D0008081F4CF78941F920F920FB60F9211245A\n:1009E000CF92DF92EF92FF920F931F932F933F933B\n:1009F0004F935F936F937F938F939F93AF93BF9327\n:100A0000CF93DF93EF93FF93809170008E7F80935D\n:100A100070000FEF10E08BE8E82EFF24F3949BE3C7\n:100A2000C92ED12CC0913101D0913201209709F00B\n:100A30004AC00832110548F108521109E0912F010E\n:100A4000F0913001208180912E01982F9095922372\n:100A50009083D7011197F1F79081892B8083C6018C\n:100A60000197F1F780E00E948B022196D09332012A\n:100A7000C093310180910201909103018C179D0771\n:100A800088F61092320110923101809170008160DD\n:100A900080937000FF91EF91DF91CF91BF91AF9163\n:100AA0009F918F917F916F915F914F913F912F9186\n:100AB0001F910F91FF90EF90DF90CF900F900FBE9E\n:100AC0000F901F9018950B301105F8F20B5011097B\n:100AD000FE01E95DFD4F8081C6CFCF93DF9300D04B\n:100AE00000D01F92CDB7DEB7789484B5826084BD04\n:100AF00084B5816084BD85B5826085BD85B5816022\n:100B000085BD80916E00816080936E00109281009F\n:100B1000809181008260809381008091810081605A\n:100B2000809381008091800081608093800080911B\n:100B3000B10084608093B1008091B00081608093A7\n:100B4000B00080917A00846080937A0080917A006E\n:100B5000826080937A0080917A00816080937A002D\n:100B600080917A00806880937A001092C100E091B1\n:100B70009B01F0919C0182E08083E0919B01F091C8\n:100B80009C011082E0919701F09198011082E09110\n:100B90009901F0919A0180E180831092A301E09184\n:100BA0009F01F091A00186E08083E0919D01F0918A\n:100BB0009E01808180618083E0919D01F0919E0182\n:100BC000808188608083E0919D01F0919E01808109\n:100BD00080688083E0919D01F0919E0180818F7DEE\n:100BE000808390912803992359F0809170008E7F23\n:100BF000809370001092280310920301109202015A\n:100C000083E08093000191110E94B40280E091E0A2\n:100C1000909303018093020180912803811102C007\n:100C20000E94B4020E94630388EF90E00E94CB030D\n:100C300030E0232E30E0332E11E002E08BE891E02B\n:100C40000E94C101181619060CF0D9C18BE891E079\n:100C50000E949F0190916401923009F47FC160F479\n:100C6000992309F48AC0913049F7809361018093F8\n:100C7000600100936401E2CF933009F496C194308F\n:100C8000E9F690916001891374C18091610181300E\n:100C900009F0A3C120915F01243008F46AC1B0902B\n:100CA00039018FEF8B0D803208F063C18B2D90E0FE\n:100CB00003962817190609F05CC1809137019091BD\n:100CC0003801982789279827009709F452C14B2D9E\n:100CD00050E070E060E04150510961097109480F2E\n:100CE000591F611D711D413051406105710508F0AA\n:100CF00040C127E3E22E21E0F22EA12CFC01E753B4\n:100D0000F1406F01D70113966C91C6018E0D9F1DA6\n:100D10000E943F03A394BFEFEB1AFB0ABA10F2CF75\n:100D2000109201018091330190913401A09135011D\n:100D3000B09136010196A11DB11D809333019093AE\n:100D40003401A0933501B0933601109369012FB798\n:100D5000F89480916F0190917001A0917101B09110\n:100D600072012FBF8093650190936601A093670184\n:100D7000B09368011092640161CF853A39F4109301\n:100D80006401109263011092620158CF8A3019F009\n:100D90008D3009F0D0C0809162018111C9C0E0910D\n:100DA0006301F0E0ED58FE4F1082809173018823BB\n:100DB00041F369E171E083E791E00E94A408892B87\n:100DC00041F06BE171E083E791E00E94A408892B78\n:100DD00049F40E9463031092690185EB91E00E943F\n:100DE000CB03CFCF64E271E083E791E00E94A408D7\n:100DF000892B19F40E940304C4CF69E271E083E7F0\n:100E000091E00E94A408892B19F48CE091E0E7CFCF\n:100E10001982CE0101960E942C012B013C0189818F\n:100E2000E82FF0E0ED58FE4F9081730162019D3292\n:100E300041F48F5F8983CE0101960E942C016B01E2\n:100E40007C018981E82FF0E0ED58FE4F90819D33C1\n:100E500019F087E791E0C3CF8F5F8983CE010196B8\n:100E60000E942C016A837B838C839D83E981F0E05F\n:100E7000ED58FE4F808181111AC014141504160418\n:100E80001704ACF4C414D504E604F70484F021E09C\n:100E9000C216D206E104F10454F48A819B81AC812C\n:100EA000BD818F3F9105A105B10521F018F080E5C6\n:100EB00091E095CF53014201C40101978F3F910505\n:100EC00009F020F46A81C4010E943F039FEF891A50\n:100ED000990AA90AB90AC814D904EA04FB0464F7F8\n:100EE00010926901109201018CE491E00E9450027D\n:100EF000C301B2010E94D7034C145D046E047F0449\n:100F000049F06DE28BE891E00E940302C701B6014F\n:100F10000E94D7036DE38BE891E00E9403026A818F\n:100F20007B818C819D810E94D7030E94C30329CFBE\n:100F300081EC91E054CF803209F480CEE0916301DE\n:100F4000E73148F491E09E0F90936301F0E0ED5893\n:100F5000FE4F808373CE1093620170CE80935F0149\n:100F600090916001980F9093600110925E0184321D\n:100F7000A0F080915A0190915B01A0915C01B09129\n:100F80005D010196A11DB11D80935A0190935B01F3\n:100F9000A0935C01B0935D01EDCE811104C084E0AB\n:100FA000809364014BCE83E0FBCFE0915E0121E0B2\n:100FB0002E0F20935E01F0E0E95CFE4F808390915C\n:100FC0006001890F8093600180915F01281708F408\n:100FD00035CEA4E0A093640131CE823039F4809103\n:100FE0005F018111C6CF0E9463039CCE833009F656\n:100FF00080915F018111BDCF0E94030493CE809147\n:101000006901882331F180910101811122C02FB73C\n:10101000F89480916F0190917001A0917101B0914D\n:1010200072012FBF40916501509166016091670187\n:1010300070916801841B950BA60BB70B89389341FF\n:10104000A105B10530F00E9463038DEE91E00E948E\n:10105000CB032114310409F4F1CD0E94CD01882382\n:1010600009F4ECCD0E940000E9CDEBE8F1E0138239\n:10107000128288EE93E0A0E0B0E084839583A6839B\n:10108000B78388E091E09183808385EC90E0958739\n:10109000848784EC90E09787868780EC90E0918B42\n:1010A000808B81EC90E0938B828B82EC90E0958B2F\n:1010B000848B86EC90E0978B868B118E128E138E2C\n:1010C000148E0895A1E21A2EAA1BBB1BFD010DC0B0\n:1010D000AA1FBB1FEE1FFF1FA217B307E407F507E8\n:1010E00020F0A21BB30BE40BF50B661F771F881FC4\n:1010F000991F1A9469F760957095809590959B015A\n:10110000AC01BD01CF0108950E949508A59F900DE7\n:10111000B49F900DA49F800D911D11240895EE0F92\n:10112000FF1F0590F491E02D0994A29FB001B39F99\n:10113000C001A39F700D811D1124911DB29F700DE0\n:10114000811D1124911D0895FB01DC018D910190F9\n:0E11500080190110D9F3990B0895F894FFCF80\n:10115E0003011000000000000302630190016B0206\n:10116E00C1019F01B3010D0A006200626C61636BE5\n:0E117E006F75740070696E670068656C7000B4\n:00000001FF\n";
+// ================= Virtual Arduino Uno (avr8js) + DMX decoder =================
+// รันไฟล์ .hex ที่คอมไพล์จริงของ dmx_bridge.ino บนตัวจำลองชิป ATmega328P (avr8js, MIT)
+// แล้วถอดสัญญาณ DMX ที่ขา D3 (PD3) กลับเป็นค่าแต่ละช่อง
+const AVR8JS_URL='https://cdn.jsdelivr.net/npm/avr8js@0.21.1/+esm';
+
+function loadIntelHex(text,target){
+  for(const raw of text.split('\n')){
+    const line=raw.trim(); if(line[0]!==':') continue;
+    const n=parseInt(line.substr(1,2),16), addr=parseInt(line.substr(3,4),16), type=parseInt(line.substr(7,2),16);
+    if(type!==0) continue;
+    for(let i=0;i<n;i++) target[addr+i]=parseInt(line.substr(9+i*2,2),16);
+  }
+}
+
+async function createVirtualArduino(hexText,{onLine,onDmxFrame}={}){
+  const avr=await import(AVR8JS_URL);
+  const prog=new Uint16Array(0x4000);
+  loadIntelHex(hexText,new Uint8Array(prog.buffer));
+  const cpu=new avr.CPU(prog);
+  new avr.AVRTimer(cpu,avr.timer0Config); new avr.AVRTimer(cpu,avr.timer1Config); new avr.AVRTimer(cpu,avr.timer2Config);
+  new avr.AVRIOPort(cpu,avr.portBConfig); new avr.AVRIOPort(cpu,avr.portCConfig);
+  const portD=new avr.AVRIOPort(cpu,avr.portDConfig);
+  const usart=new avr.AVRUSART(cpu,avr.usart0Config,16e6);
+
+  // ---- ข้อความที่บอร์ดส่งกลับ (Serial.println) ----
+  const td=new TextDecoder(); let lineBytes=[];
+  usart.onByteTransmit=b=>{
+    if(b===10){ const s=td.decode(new Uint8Array(lineBytes)).replace(/\r$/,''); lineBytes=[]; onLine&&onLine(s); }
+    else if(lineBytes.length<200) lineBytes.push(b);
+  };
+
+  // ---- ถอดสัญญาณ DMX จาก PD3: 250 kbit/s = 64 รอบนาฬิกาต่อบิตที่ 16 MHz ----
+  // ช่วงต่ำของข้อมูลยาวสุด 9 บิต (start + 0x00) จึงถือว่าต่ำ ≥ 12 บิต (48 µs) คือ break
+  const BIT=64, BREAK_BITS=12;
+  const st={state:'idle',bit:0,byte:0,stopLeft:0,slot:-2,frame:new Uint8Array(513),
+            frames:0,errors:0,lastFrameCycle:0,frameCycles:0,slots:0,
+            brkMin:1e9,brkMax:0,mabMin:1e9,mabMax:0,expectMab:false};
+  let lastLevel=1,lastCycle=0;
+  function deliver(b){
+    if(st.slot===-1){ st.slot=(b===0)?1:-2; return; }          // start code ต้องเป็น 0
+    if(st.slot>=1&&st.slot<=512){ st.frame[st.slot]=b; st.slot++; }
+  }
+  function onBreak(cycle){
+    if(st.slot>1){
+      st.frames++; st.slots=st.slot-1;
+      if(st.lastFrameCycle) st.frameCycles=cycle-st.lastFrameCycle;
+      st.lastFrameCycle=cycle;
+      onDmxFrame&&onDmxFrame(st.frame.subarray(1,st.slot),st);
+    }
+    st.slot=-1; st.state='idle';
+  }
+  function run(level,dur,cycle){
+    if(level===0&&dur>=BREAK_BITS*BIT){
+      st.brkMin=Math.min(st.brkMin,dur); st.brkMax=Math.max(st.brkMax,dur);
+      onBreak(cycle); st.expectMab=true; return;
+    }
+    if(level===1&&st.expectMab){ st.mabMin=Math.min(st.mabMin,dur); st.mabMax=Math.max(st.mabMax,dur); st.expectMab=false; }
+    let n=Math.round(dur/BIT);
+    while(n>0){
+      if(st.state==='idle'){
+        if(level===0){ st.state='data'; st.bit=0; st.byte=0; n--; } else n=0;
+      }else if(st.state==='data'){
+        const take=Math.min(n,8-st.bit);
+        if(level) for(let k=0;k<take;k++) st.byte|=1<<(st.bit+k);
+        st.bit+=take; n-=take;
+        if(st.bit===8){ st.state='stop'; st.stopLeft=2; }
+      }else{ // stop bits
+        if(level===1){ const take=Math.min(n,st.stopLeft); st.stopLeft-=take; n-=take;
+          if(st.stopLeft===0){ deliver(st.byte); st.state='idle'; } }
+        else { st.errors++; st.state='idle'; }
+      }
+    }
+  }
+  portD.addListener((v,o)=>{
+    const lv=(v>>3)&1, ov=(o>>3)&1; if(lv===ov) return;
+    const c=cpu.cycles; run(lastLevel,c-lastCycle,c); lastLevel=lv; lastCycle=c;
+  });
+
+  // ---- ลูปรันชิป ----
+  const rxQueue=[];
+  let running=true, lastWall=performance.now(), emuMs=0, wallMs=0;
+  function step(){
+    if(!running) return;
+    const now=performance.now(), dt=Math.min(40,now-lastWall); lastWall=now;
+    const startCycles=cpu.cycles, target=cpu.cycles+dt*16000, t0=performance.now();
+    while(cpu.cycles<target){
+      for(let i=0;i<400;i++){ avr.avrInstruction(cpu); cpu.tick(); }
+      if(rxQueue.length&&usart.rxEnable&&!usart.rxBusy) usart.writeByte(rxQueue.shift());
+      if(performance.now()-t0>10) break;                         // ไม่ให้หน้าเว็บค้าง
+    }
+    emuMs+=(cpu.cycles-startCycles)/16000; wallMs+=dt;
+    setTimeout(step,0);
+  }
+  setTimeout(step,0);
+
+  return {
+    write(bytes){ if(rxQueue.length<600) for(const b of bytes) rxQueue.push(b); },
+    get queued(){ return rxQueue.length; },
+    get speed(){ return wallMs>0?emuMs/wallMs:0; },        // 1.0 = เร็วเท่าบอร์ดจริง
+    get emuSeconds(){ return cpu.cycles/16e6; },
+    dmx:st,
+    stop(){ running=false; }
+  };
+}
+
+// ================= DMX OUT: Web Serial → Arduino (dmx_bridge.ino) =================
+const DMX_BAUD=57600, DMX_CH=256, MAX_COUNT=32;
+// ลำดับช่องของแต่ละรุ่น — คัดลอกจากหน้า DMX Helper (ยังไม่ได้เทียบคู่มือผู้ผลิต)
+const TEMPLATES={
+  par: {model:'Nightsun SPC540N2 (8ch)', strobeOpen:0,
+        ch:['dimmer','red','green','blue','none','strobe','macro','speed']},
+  cob: {model:'Nightsun SPC103 (8ch)', strobeOpen:0,
+        ch:['dimmer','warm1','cool2','warm3','cool4','strobe','macro','speed']},
+  mole:{model:'Nightsun SPC105P (12ch)', strobeOpen:0,
+        ch:['dimmer','cool1','warm1','cool2','warm2','cool3','warm3','cool4','warm4','strobe','macro','speed']},
+  mh:  {model:'Nightsun GA082 (16ch Mode 2)', strobeOpen:255, unverified:true,
+        ch:['pan','panfine','tilt','tiltfine','speed','color','strobe','dimmer','gobo','goborot','prism','prismrot','focus','frost','macro','reset']}
+};
+const PAN_RANGE=540, TILT_RANGE=270;   // ตามค่าตั้งในหน้า DMX Helper — ยังไม่ยืนยันกับคู่มือ GA082
+const PAN_MAX=265, TILT_MIN=-89, TILT_MAX=-10;   // Beam: Pan ได้ ±265° (หัวหมุน 540°) · Tilt ตั้งแต่ตรงลงพื้นถึงเกือบแนวนอน (ไม่ยิงขึ้นหาตาคน)
+function mhClamp(u,a){
+  return {pan:Math.max(-PAN_MAX,Math.min(PAN_MAX,a.pan)), tilt:Math.max(TILT_MIN,Math.min(TILT_MAX,a.tilt))};
+}
+
+const dmx={port:null,writer:null,reader:null,busy:false,ready:false,mode:'off',includeMH:false,virt:null,decoded:new Uint8Array(257),
+  buf:new Uint8Array(DMX_CH+1), sent:new Int16Array(DMX_CH+1).fill(-1),
+  lastTick:0,lastFull:0,lastPing:0,testCh:1,testVal:0,
+  testVals:new Uint8Array(DMX_CH+1)};                 // โหมดทดสอบ: ค่าของแต่ละช่องค้างไว้ (เปิด dimmer + สีพร้อมกันได้)
+const dq=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function frameBytes(cmd,payload){
+  const len=payload.length, out=new Uint8Array(4+len);
+  out[0]=0xA5; out[1]=cmd; out[2]=len;
+  let sum=cmd+len;
+  for(let i=0;i<len;i++){out[3+i]=payload[i]; sum+=payload[i];}
+  out[3+len]=sum&0xFF;
+  return out;
+}
+function setFrames(start,values){
+  const frames=[];
+  for(let i=0;i<values.length;i+=MAX_COUNT){
+    const chunk=values.slice(i,i+MAX_COUNT), st=start+i;
+    frames.push(frameBytes(0x01,[st>>8,st&255,chunk.length,...chunk]));
+  }
+  return frames;
+}
+function concatBytes(frames){
+  const out=new Uint8Array(frames.reduce((a,f)=>a+f.length,0)); let o=0;
+  for(const f of frames){out.set(f,o);o+=f.length;}
+  return out;
+}
+// รวมช่องที่เปลี่ยนเป็นช่วง (ช่องห่างกันไม่เกิน 4 รวมเป็นช่วงเดียว)
+function diffFrames(){
+  const frames=[]; let runStart=0, runEnd=0;
+  const flush=()=>{ if(runStart) frames.push(...setFrames(runStart,Array.from(dmx.buf.subarray(runStart,runEnd+1)))); };
+  for(let ch=1;ch<=DMX_CH;ch++){
+    if(dmx.buf[ch]===dmx.sent[ch]) continue;
+    if(runStart&&ch-runEnd<=4) runEnd=ch;
+    else{ flush(); runStart=runEnd=ch; }
+  }
+  flush();
+  return frames;
+}
+
+function buildBuffer(isOnFn,aimFn){
+  const b=dmx.buf; b.fill(0);
+  if(dmx.mode==='test'){ b.set(dmx.testVals); return; }
+  if(dmx.mode==='wiz'){ wizFill(b); return; }           // ระบบทดสอบไล่ทีละ UNIT
+  if(dmx.mode!=='sim') return;
+  for(const u of units){
+    const t=TEMPLATES[u.type]; if(!t) continue;
+    if(t.unverified&&!dmx.includeMH) continue;          // ปิด MH = ช่องของ MH เป็น 0 ทั้งหมด
+    // ใช้ค่าที่ออกจริงของ UNIT นี้ (ความสว่างของตัวเอง × เอฟเฟกต์ × Grand Master)
+    const dim=isOnFn(u)?Math.round(intensity*(u.outLevel??u.level??1)*255):0;
+    fillUnit(b,u,dim,u.outColor||u.color,u.type==='mh'?aimFn(u):null);
+  }
+}
+// เขียนค่าทุกช่องของ UNIT หนึ่งลงบัฟเฟอร์ (ลำดับช่องตาม TEMPLATES · สูตรเดียวกับหน้า DMX Helper)
+function fillUnit(b,u,dim,[r,g,bl],a){
+  const t=TEMPLATES[u.type];
+  let pan16=32768, tilt16=32768;
+  if(u.type==='mh'){
+    // องศา → ค่า DMX แบบเดียวกับหน้า DMX Helper: กลางช่วง (50%) = Pan หันเข้าเวที · Tilt ชี้ตรงลงพื้น
+    const {pan,tilt}=mhClamp(u,a||{pan:u.basePan,tilt:u.baseTilt});
+    pan16=clamp(Math.round((50+pan/(PAN_RANGE/2)*50)*65535/100),0,65535);
+    tilt16=clamp(Math.round((50+(tilt+90)/(TILT_RANGE/2)*50)*65535/100),0,65535);
+  }
+  const wt=warmthOf([r,g,bl]);
+  t.ch.forEach((role,i)=>{
+    const ch=u.addr+i; if(ch>DMX_CH) return;
+    let v=0;
+    if(role==='dimmer') v=dim;                       // สโตรบในตัวจำลอง = กะพริบช่อง dimmer
+    else if(role==='red') v=r; else if(role==='green') v=g; else if(role==='blue') v=bl;
+    else if(role.startsWith('warm')) v=Math.round(dim*wt);      // ขาวอุ่น/เย็น: สูตรเดียวกับหน้า DMX Helper
+    else if(role.startsWith('cool')) v=Math.round(dim*(1-wt));
+    else if(role==='strobe') v=t.strobeOpen;         // ค่าที่ไฟออกค้าง ไม่กะพริบ (ตามหน้า DMX Helper)
+    else if(role==='pan') v=pan16>>8;  else if(role==='panfine') v=pan16&255;
+    else if(role==='tilt') v=tilt16>>8; else if(role==='tiltfine') v=tilt16&255;
+    else if(role==='focus') v=128;                   // หน้า DMX Helper ตั้ง Focus ไว้กลาง (50%)
+    b[ch]=v;                                         // ช่องอื่น (สี/โกโบ/macro/speed/reset ฯลฯ) = 0 ตามหน้าเว็บ
+  });
+}
+
+async function dmxWrite(bytes){
+  if(dmx.virt){ dmx.virt.write(bytes); return; }          // Arduino จำลอง
+  if(!dmx.writer) return;
+  dmx.busy=true;
+  try{ await dmx.writer.write(bytes); }
+  catch(e){ dmxStatus('ส่งข้อมูลไม่สำเร็จ: '+e.message); dmxDisconnect(true); }
+  finally{ dmx.busy=false; }
+}
+
+function dmxTick(isOnFn,aimFn,now){
+  if(!(dmx.writer||dmx.virt)||!dmx.ready||dmx.busy) return;
+  if(now-dmx.lastTick<16) return;                       // ~60 ครั้ง/วินาที (จังหวะสโตรบแม่นขึ้น)
+  dmx.lastTick=now;
+  buildBuffer(isOnFn,aimFn);
+  let frames;
+  if(now-dmx.lastFull>1000){                            // ส่งครบทุกช่องทุก 1 วินาที (แก้ข้อมูลตกหล่น + keepalive)
+    frames=setFrames(1,Array.from(dmx.buf.subarray(1))); dmx.lastFull=now;
+  } else frames=diffFrames();
+  if(now-dmx.lastPing>5000){ frames.push(frameBytes(0x03,[])); dmx.lastPing=now; }
+  if(!frames.length) return;
+  for(let ch=1;ch<=DMX_CH;ch++) dmx.sent[ch]=dmx.buf[ch];
+  dmxWrite(concatBytes(frames));
+}
+
+function dmxStatus(t){ dq('dmxStatus').textContent=t; }
+function onBridgeLine(ln){
+  if(ln.startsWith('READY')&&!dmx.ready){ dmx.ready=true; dmxAfterReady(); }
+  const m=ln.match(/ok=(\d+) bad=(\d+)/);
+  if(m) dmx.stats={ok:+m[1],bad:+m[2]};
+  dmxStatus(m?`เชื่อมต่อแล้ว · เฟรมถูก ${m[1]} · เสีย ${m[2]}${+m[2]>0?' (มีข้อมูลตกหล่น)':''}`:ln);
+}
+function dmxAfterReady(){
+  dmx.sent.fill(-1); dmx.lastFull=0;
+  dmxWrite(frameBytes(0x02,[]));                         // เริ่มด้วย blackout
+}
+async function readLoop(port){
+  const dec=new TextDecoder(); let acc='';
+  try{
+    const reader=port.readable.getReader(); dmx.reader=reader;
+    for(;;){
+      const {value,done}=await reader.read(); if(done) break;
+      acc+=dec.decode(value,{stream:true});
+      let i; while((i=acc.indexOf('\n'))>=0){ const ln=acc.slice(0,i).trim(); acc=acc.slice(i+1); if(ln) onBridgeLine(ln); }
+    }
+  }catch(e){}
+  finally{ try{dmx.reader&&dmx.reader.releaseLock();}catch(e){} }
+}
+async function dmxConnect(){
+  if(!('serial' in navigator)){ dmxStatus('เบราว์เซอร์นี้ไม่รองรับ Web Serial — ใช้ Chrome หรือ Edge'); return; }
+  try{
+    const port=await navigator.serial.requestPort();
+    await port.open({baudRate:DMX_BAUD});
+    dmx.port=port; dmx.writer=port.writable.getWriter(); dmx.ready=false;
+    dmxStatus('เปิดพอร์ตแล้ว รอบอร์ดรีเซ็ต…');
+    readLoop(port);
+    setTimeout(()=>{ if(dmx.port===port&&!dmx.ready){ dmx.ready=true; dmxStatus('ไม่ได้รับ READY จากบอร์ด — ลองส่งต่อไป (ตรวจว่าอัปโหลด dmx_bridge แล้ว)'); dmxAfterReady(); } },3000);
+  }catch(e){ dmxStatus('เชื่อมต่อไม่สำเร็จ: '+e.message); }
+  updateDmxUI();
+}
+async function dmxDisconnect(lost){
+  const port=dmx.port; if(!port) return;
+  dmx.ready=false;
+  try{ if(!lost&&dmx.writer) await dmx.writer.write(frameBytes(0x02,[])); }catch(e){}
+  try{ if(dmx.reader) await dmx.reader.cancel(); }catch(e){}
+  try{ if(dmx.writer) dmx.writer.releaseLock(); }catch(e){}
+  try{ await port.close(); }catch(e){}
+  dmx.port=dmx.writer=dmx.reader=null; dmx.busy=false;
+  dmxStatus(lost?'การเชื่อมต่อหลุด (บอร์ดจะดับไฟเองภายใน 5 วินาที)':'ตัดการเชื่อมต่อแล้ว (ส่งดับไฟก่อนปิด)');
+  updateDmxUI();
+}
+function updateDmxUI(){ dq('dmxConnect').textContent=dmx.port?'ตัดการเชื่อมต่อ':'เชื่อมต่อ Arduino';
+  dq('dmxVirt').textContent=dmx.virt?'■ ปิด Arduino จำลอง':'▶ Arduino จำลอง (ไม่ต้องมีบอร์ด)'; }
+
+// อธิบายว่าช่องนี้คือดวงไหน ทำหน้าที่อะไร
+function channelInfo(ch){
+  for(const u of units){
+    const t=TEMPLATES[u.type];
+    if(ch>=u.addr&&ch<u.addr+16){
+      const k=ch-u.addr, role=t&&t.ch[k];
+      return role?`UNIT ${u.id} ${u.name} · ช่องที่ ${k+1} = ${role}${t.unverified?' (ยังไม่ยืนยัน)':''}`
+                 :`UNIT ${u.id} ${u.name} · ช่องที่ ${k+1} (รุ่นนี้ไม่ใช้)`;
+    }
+  }
+  return 'ไม่มีดวงไฟในผังที่ใช้ช่องนี้';
+}
+function showTestInfo(){
+  const held=[]; for(let c=1;c<=DMX_CH;c++) if(dmx.testVals[c]) held.push(`${c}=${dmx.testVals[c]}`);
+  dq('dmxInfo').textContent=channelInfo(dmx.testCh)+(held.length?` · ค้างไว้: ${held.slice(0,12).join(', ')}${held.length>12?' …':''}`:'');
+}
+function setTestCh(ch){
+  dmx.testCh=clamp(ch|0,1,DMX_CH); dq('dmxCh').value=dmx.testCh;
+  dmx.testVal=dmx.testVals[dmx.testCh]; dq('dmxVal').value=dmx.testVal; dq('dmxValTxt').textContent=dmx.testVal;
+  showTestInfo();
+}
+
+dq('dmxConnect').onclick=()=>{ if(dmx.virt){ dmxStatus('ปิด Arduino จำลองก่อนเชื่อมต่อบอร์ดจริง'); return; } dmx.port?dmxDisconnect(false):dmxConnect(); };
+dq('dmxBlack').onclick=()=>{
+  if(wiz.open) wizClose(true);
+  dq('dmxVal').value=0; dmx.testVal=0; dmx.testVals.fill(0); dq('dmxValTxt').textContent='0'; showTestInfo();
+  for(const r of document.querySelectorAll('input[name=dmxMode]')) r.checked=r.value==='off';
+  dmx.mode='off';
+  if((dmx.writer||dmx.virt)&&!dmx.busy) dmxWrite(frameBytes(0x02,[]));
+};
+for(const r of document.querySelectorAll('input[name=dmxMode]')){
+  r.onchange=()=>{
+    if(wiz.open){ wizClose(true); r.checked=true; }
+    if(r.value==='sim'&&!dmx.virt&&!confirm('ส่งค่าตามคอนโซล (จอย + ซีน) ไปไฟจริง?\n\nตาราง channel มาจากหน้า DMX Helper ยังไม่ได้เทียบคู่มือผู้ผลิต ควรทดสอบกับไฟ 1 ดวงในโหมดทีละช่องก่อน')){
+      for(const x of document.querySelectorAll('input[name=dmxMode]')) x.checked=x.value===dmx.mode;
+      return;
+    }
+    dmx.mode=r.value;
+  };
+}
+dq('dmxMH').onchange=e=>{
+  if(e.target.checked&&!dmx.virt&&!confirm('เปิดส่ง Moving Head GA082?\n\nลำดับช่องยังไม่ยืนยัน หัวไฟจะหมุนจริง ระวังคนรอบข้างและอย่าส่องตาคน')){ e.target.checked=false; return; }
+  dmx.includeMH=e.target.checked;
+  if(wiz.open&&wiz.step==='check') wizRender();
+};
+dq('dmxCh').onchange=e=>setTestCh(+e.target.value);
+dq('dmxChPrev').onclick=()=>setTestCh(dmx.testCh-1);
+dq('dmxChNext').onclick=()=>setTestCh(dmx.testCh+1);
+dq('dmxVal').oninput=e=>{ dmx.testVal=+e.target.value; dmx.testVals[dmx.testCh]=dmx.testVal; dq('dmxValTxt').textContent=e.target.value; showTestInfo(); };
+if('serial' in navigator) navigator.serial.addEventListener('disconnect',e=>{ if(e.target===dmx.port) dmxDisconnect(true); });
+setTestCh(1);
+
+// ---------- ผังไฟ: นำเข้าจากไฟล์ของหน้า DMX Helper ----------
+function renderPatchInfo(){
+  const lastCh=Math.max(...units.map(u=>u.addr+TEMPLATES[u.type].ch.length-1));
+  dq('patchInfo').textContent=`ใช้อยู่: ${PATCH.source} · ${units.length} UNIT · ${total} ดวง · ช่อง 1–${lastCh}`;
+  dq('patchReset').disabled=PATCH===DEFAULT_PATCH;
+}
+function patchBusy(){
+  if(dmx.port||dmx.virt){ alert('ตัดการเชื่อมต่อ Arduino (หรือปิด Arduino จำลอง) ก่อนเปลี่ยนผังไฟ'); return true; }
+  return false;
+}
+dq('patchImport').onclick=()=>{ if(!patchBusy()) dq('patchFile').click(); };
+dq('patchFile').onchange=async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file||patchBusy()) return;
+  let data;
+  try{ data=JSON.parse((await file.text()).replace(/^﻿/,'')); }
+  catch(err){ alert('อ่านไฟล์ไม่ได้ (ไม่ใช่ไฟล์ .json ของ DMX Helper): '+err.message); return; }
+  const opts=(data&&data.opts&&typeof data.opts==='object')?data.opts:{};
+  const p={source:'DMX Helper · '+cleanName(data&&data.name||file.name.replace(/\.json$/i,''),0),
+    roomW:Number(opts.oRoomW)>0?Number(opts.oRoomW):24,
+    fixtures:(data&&Array.isArray(data.fixtures)?data.fixtures:[]).map(sanitizeFixture)};
+  const err=checkPatch(p);
+  if(err.length){ alert('นำเข้าไม่ได้:\n• '+err.slice(0,12).join('\n• ')); return; }
+  const n=p.fixtures.reduce((a,f)=>a+f.n,0), dropCues=(cues.length||scn.list.some(Boolean))&&p.fixtures.length!==units.length;
+  const list=p.fixtures.map((f,i)=>`UNIT ${i+1}  ${f.name}  · address ${f.addr} · ${f.n} ดวง`).join('\n');
+  if(!confirm(`ใช้ผังนี้แทนผังปัจจุบัน?\n\n${p.fixtures.length} UNIT · ${n} ดวง\n${list}`+
+    (dropCues?'\n\nจำนวน UNIT ไม่เท่าเดิม — Cue และซีนที่บันทึกไว้จะถูกล้าง':''))) return;
+  if(dropCues){ localStorage.removeItem('hallCues'); localStorage.removeItem('hallScenes'); }
+  localStorage.setItem('hallPatch',JSON.stringify(p));
+  location.reload();
+};
+dq('patchReset').onclick=()=>{
+  if(patchBusy()) return;
+  const dropCues=(cues.length||scn.list.some(Boolean))&&units.length!==DEFAULT_PATCH.fixtures.length;
+  if(!confirm('กลับไปใช้ผังห้องจัดเลี้ยงเริ่มต้น (41 ดวง / 16 UNIT)?'+(dropCues?'\nCue และซีนที่บันทึกไว้จะถูกล้าง':''))) return;
+  if(dropCues){ localStorage.removeItem('hallCues'); localStorage.removeItem('hallScenes'); }
+  localStorage.removeItem('hallPatch'); location.reload();
+};
+renderPatchInfo();
+
+// ================= ระบบทดสอบไฟในห้อง: ไล่เปิดทีละ UNIT ให้ดูจากพื้น แล้วกดผลด้วยจอย =================
+const WIZ_PHASE_SEC=1.5;                                  // เปลี่ยนจังหวะทุก 1.5 วินาที
+const WIZ_PHASES={
+  par: [{name:'แดง',color:[255,0,0]},{name:'เขียว',color:[0,255,0]},{name:'น้ำเงิน',color:[0,0,255]},{name:'ขาว',color:[255,255,255]}],
+  cob: [{name:'ขาวอุ่น',color:[255,0,0]},{name:'ขาวเย็น',color:[0,0,255]}],     // warmthOf: แดงล้วน = อุ่นล้วน · น้ำเงินล้วน = เย็นล้วน
+  mole:[{name:'ขาวอุ่น',color:[255,0,0]},{name:'ขาวเย็น',color:[0,0,255]}],
+  mh:  [{name:'ติด',color:[255,255,255]},{name:'ดับ',color:[255,255,255],off:true}]
+};
+// Beam (GA082): ทดสอบการทำงานทีละอย่าง ทุกตัวพร้อมกัน — ใช้ยืนยันตารางช่องที่ยังไม่ได้เทียบคู่มือ
+const WIZ_MHFN=[
+  {fn:'pan', name:'Pan ส่ายซ้าย-ขวา', short:'Pan',  say:'แพน ส่ายซ้ายขวา', expect:'หัว Beam ทุกตัวส่ายไป-กลับประมาณ 20° สลับทุก 1.5 วินาที'},
+  {fn:'tilt',name:'Tilt ก้ม-เงย',      short:'Tilt', say:'ทิลต์ ก้มเงย',    expect:'หัว Beam ทุกตัวก้ม-เงยประมาณ 15° สลับทุก 1.5 วินาที'},
+  {fn:'color',name:'วงล้อสี',          short:'วงล้อสี', say:'วงล้อสี',     expect:'สีของลำแสงเปลี่ยนไปเรื่อย ๆ ทุก 1.5 วินาที (สีอะไรขึ้นกับวงล้อของโคม)'},
+  {fn:'gobo', name:'โกโบ (ลายแสง)',    short:'โกโบ',  say:'โกโบ',          expect:'ลายของลำแสงที่ตกบนพื้นเปลี่ยนไปเรื่อย ๆ ทุก 1.5 วินาที'}
+];
+const WIZ_WHEEL=[0,16,32,48,64,80,96,112];                // ตำแหน่งคงที่ของวงล้อ (ต่ำกว่า 128 ซึ่งโคมส่วนใหญ่ใช้เป็นโหมดหมุนวน)
+const WIZ_COL={pass:'#4caf50',fail:'#e53935',partial:'#ff9800',color:'#ab47bc',skip:'#777'};
+const WIZ_SYM={pass:'✓',fail:'✗',partial:'◐',color:'≠'};
+const WIZ_TXT={                                           // ความหมายของปุ่มผล แยกตามชนิดขั้น
+  light:{pass:'ผ่าน',fail:'ไม่ติดเลย',partial:'ติดไม่ครบ',color:'สีผิด',skip:'ข้าม'},
+  beam: {pass:'ผ่าน',fail:'ไม่ติดเลย',partial:'ติดค้าง ไม่ดับ',color:'ทำอย่างอื่น',skip:'ข้าม'},
+  fn:   {pass:'ทำงานถูก',fail:'ไม่มีอะไรเกิด',partial:'ทำแค่บางตัว',color:'ทำอย่างอื่น',skip:'ข้าม'}
+};
+const wiz={open:false,step:'check',idx:0,steps:[],order:[],res:{},allRes:null,t:0,hold:false,level:1,voice:true,
+  retest:false,startedAt:null,padPrev:[],checks:[false,false,false,false,false],lastConn:'',report:''};
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODEL_NAME={par:'Nightsun SPC540N2 (8ch)',cob:'Nightsun SPC103 (8ch)',mole:'Nightsun SPC105P (12ch)',mh:'Nightsun GA082 Beam (16ch Mode 2)'};
+const WIZ_ITEMS=['ผู้ดูแลห้องอนุญาตแล้ว','ปิดคอนโซล KING KONG และถอดสาย DMX ออกจากคอนโซลแล้ว',
+  'เสียบสาย DMX หลัก (เส้นที่ถอดจากคอนโซล) เข้ากล่อง Arduino แล้ว','เปิดไฟ (ปลั๊ก/เบรกเกอร์) ของโคมทุกดวงแล้ว',
+  'ไม่มีคนอยู่ในทางลำแสง Beam และจะไม่มองตรงเข้าหัวไฟ'];
+
+const wizCur=()=>wiz.step==='unit'?wiz.steps[wiz.idx]:null;
+const wizKey=st=>st.k==='unit'?'u'+units[st.i].id:'fn:'+st.fn;
+const wizKind=st=>st.k==='fn'?'fn':units[st.i].type==='mh'?'beam':'light';
+const wizK=()=>Math.floor(wiz.t/WIZ_PHASE_SEC);
+const wizBeams=()=>wiz.order.map(i=>units[i]).filter(u=>u.type==='mh');
+function wizUnits(){                                       // ดวงที่ต้องติดในขั้นนี้
+  if(wiz.step==='all') return wiz.order.map(i=>units[i]);
+  const st=wizCur(); if(!st) return [];                    // หน้าเช็กลิสต์/สรุปผล = ดับทุกดวง
+  return st.k==='unit'?[units[st.i]]:wizBeams();
+}
+function wizPhase(u){
+  const st=wizCur();
+  if((st&&st.k==='fn')||(wiz.step==='all'&&u.type==='mh')) return WIZ_PHASES.mh[0];   // Beam ติดค้าง
+  const ph=WIZ_PHASES[u.type]; return ph[wizK()%ph.length];
+}
+function wizAim(u){                                        // ทิศของหัว Beam (ขั้น Pan/Tilt ส่ายรอบทิศในผัง)
+  const st=wizCur(), a={pan:u.basePan,tilt:u.baseTilt};
+  if(st&&st.k==='fn'&&u.type==='mh'){ const s=wizK()%2?1:-1; if(st.fn==='pan') a.pan+=20*s; if(st.fn==='tilt') a.tilt+=15*s; }
+  return a;
+}
+function wizFill(b){
+  const st=wizCur();
+  for(const u of wizUnits()){
+    const p=wizPhase(u);
+    fillUnit(b,u,p.off?0:Math.round(255*wiz.level),p.color,wizAim(u));
+    if(st&&st.k==='fn'&&(st.fn==='color'||st.fn==='gobo')){
+      const i=TEMPLATES[u.type].ch.indexOf(st.fn); if(i>=0) b[u.addr+i]=WIZ_WHEEL[wizK()%WIZ_WHEEL.length];
+    }
+  }
+}
+// ภาพ 3 มิติระหว่างทดสอบ: แสดงเฉพาะดวงที่กำลังทดสอบ ด้วยสีเดียวกับที่ส่งออกไป
+function wizApplyView(){
+  const on=new Set(wizUnits());
+  for(const u of units){ const p=on.has(u)?wizPhase(u):null; u.outLevel=p&&!p.off?wiz.level:0; u.outColor=p?p.color:u.color; }
+}
+function wizPhaseLabel(st,u){
+  if(st&&st.k==='fn'){
+    const k=wizK();
+    if(st.fn==='pan') return k%2?'ส่ายไปตำแหน่ง ข':'ส่ายไปตำแหน่ง ก';
+    if(st.fn==='tilt') return k%2?'เงยขึ้น':'ก้มลง';
+    return `${st.fn==='color'?'สี':'ลาย'}ตำแหน่ง ${k%WIZ_WHEEL.length+1} (ค่า ${WIZ_WHEEL[k%WIZ_WHEEL.length]})`;
+  }
+  const p=wizPhase(u); return wiz.step==='all'&&u.type==='par'?`PAR: ${p.name}`:p.name;
+}
+function wizPlace(u){ return `${u.truss==='S'?'ทรัสเวที':'ทรัสหน้า'} ${u.x<-0.5?'ฝั่งซ้าย':u.x>0.5?'ฝั่งขวา':'ตรงกลาง'}`; }
+function wizConnText(){
+  if(!(dmx.writer||dmx.virt)) return {ok:false,html:'✗ ยังไม่ได้เชื่อมต่อ Arduino <button id="wizConnBtn">เชื่อมต่อ Arduino</button>'};
+  if(!dmx.ready) return {ok:false,html:'… เปิดพอร์ตแล้ว รอบอร์ดพร้อม'};
+  const st=dmx.stats?` · เฟรมถูก ${dmx.stats.ok} · เสีย ${dmx.stats.bad}`:'';
+  return {ok:true,html:`✓ ${dmx.virt?'Arduino จำลอง':'บอร์ด'}พร้อมส่ง${st}`};
+}
+function wizSay(text){
+  if(!wiz.voice||typeof speechSynthesis==='undefined') return;
+  try{ speechSynthesis.cancel(); const m=new SpeechSynthesisUtterance(text); m.lang='th-TH';
+    const v=speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang)); if(v) m.voice=v; speechSynthesis.speak(m); }catch(e){}
+}
+let wizAC=null;
+function wizBeep(r){
+  try{ wizAC=wizAC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=wizAC.createOscillator(), gn=wizAC.createGain();
+    o.frequency.value=r==='pass'?880:r==='skip'?520:300; gn.gain.value=0.08;
+    o.connect(gn); gn.connect(wizAC.destination); o.start(); o.stop(wizAC.currentTime+(r==='pass'?0.12:0.3)); }catch(e){}
+}
+
+function wizOpen(){
+  Object.assign(wiz,{open:true,step:'check',idx:0,res:{},allRes:null,retest:false,t:0,hold:false});
+  dmx.mode='wiz';                                          // เปิดหน้าทดสอบ = ดับทุกดวงก่อน
+  for(const r of document.querySelectorAll('input[name=dmxMode]')) r.checked=false;
+  dq('wiz').style.display='block'; wizRender();
+}
+function wizClose(force){
+  if(!force&&(wiz.step==='unit'||wiz.step==='all')&&!confirm('หยุดการทดสอบ? ผลที่กดไว้จะหายไป')) return;
+  wiz.open=false; dmx.mode='off';
+  for(const r of document.querySelectorAll('input[name=dmxMode]')) r.checked=r.value==='off';
+  dq('wiz').style.display='none';
+  if(typeof speechSynthesis!=='undefined') speechSynthesis.cancel();
+}
+function wizSetMH(on){                                     // ติ๊ก/เลิกติ๊กทดสอบ Beam (ใช้ค่าเดียวกับช่อง "รวม Moving Head")
+  if(on&&!dmx.includeMH&&!dmx.virt&&!confirm('ทดสอบ Beam (Moving Head GA082) ด้วย?\n\nหัวไฟจะหมุนจริงและลำแสงแรงมาก ระวังคนรอบข้างและอย่ามองตรงเข้าหัวไฟ\nตารางช่องยังไม่ยืนยัน ขั้นทดสอบ Beam จะช่วยยืนยันให้')) on=false;
+  dmx.includeMH=on; dq('dmxMH').checked=on; wizRender();
+}
+function wizReady(){
+  const need=dmx.includeMH?5:4;
+  return wiz.checks.slice(0,need).every(Boolean)&&wizConnText().ok;
+}
+function wizStart(){
+  if(!wizReady()) return;
+  const lights=units.map((u,i)=>i).filter(i=>units[i].type!=='mh');
+  const beams=dmx.includeMH?units.map((u,i)=>i).filter(i=>units[i].type==='mh'):[];
+  wiz.order=lights.concat(beams);                          // ไฟธรรมดาก่อน แล้วค่อย Beam
+  wiz.steps=wiz.order.map(i=>({k:'unit',i})).concat(beams.length?WIZ_MHFN.map(f=>({k:'fn',fn:f.fn})):[]);
+  if(!wiz.steps.length){ alert('ไม่มี UNIT ให้ทดสอบ'); return; }
+  Object.assign(wiz,{res:{},allRes:null,idx:0,retest:false,startedAt:new Date()});
+  wizGo('unit');
+}
+function wizGo(step){
+  wiz.step=step; wiz.t=0; wiz.hold=false; wizRender();
+  const st=wizCur();
+  if(st&&st.k==='unit'){ const u=units[st.i]; wizSay(`ยูนิต ${u.id} ${u.name}`); }
+  else if(st&&st.k==='fn') wizSay('บีม '+WIZ_MHFN.find(f=>f.fn===st.fn).say);
+  else if(step==='all') wizSay('ทุกดวงพร้อมกัน');
+  else if(step==='summary'){
+    const n=wiz.steps.length, pass=wiz.steps.filter(s=>wiz.res[wizKey(s)]==='pass').length;
+    wiz.report=wizReportText();
+    try{ localStorage.setItem('hallTestReport',wiz.report); }catch(e){}
+    wizSay(pass===n&&wiz.allRes==='pass'?'ทดสอบเสร็จ ผ่านทั้งหมด':`ทดสอบเสร็จ ผ่าน ${pass} จาก ${n}`);
+  }
+}
+function wizMark(r){
+  if(wiz.step==='unit'){
+    wiz.res[wizKey(wizCur())]=r; wizBeep(r);
+    if(wiz.retest){ wiz.retest=false; wizGo('summary'); return; }
+    if(wiz.idx<wiz.steps.length-1){ wiz.idx++; wizGo('unit'); } else wizGo('all');
+  } else if(wiz.step==='all'){ wiz.allRes=r; wizBeep(r); wizGo('summary'); }
+}
+function wizBack(){
+  if(wiz.step==='all'){ wiz.idx=wiz.steps.length-1; wizGo('unit'); }
+  else if(wiz.step==='unit'&&wiz.idx>0&&!wiz.retest){ wiz.idx--; wizGo('unit'); }
+}
+function wizToggleHold(){ wiz.hold=!wiz.hold; wizRender(); }
+const wizResText=(st,r)=>r?WIZ_TXT[wizKind(st)][r]:'ยังไม่ได้ดู';
+
+// คำแนะนำจากผลทดสอบ
+function wizAdvice(){
+  const res=u=>wiz.res['u'+u.id];
+  const lights=wiz.order.map(i=>units[i]).filter(u=>u.type!=='mh'), beams=wizBeams();
+  const list=a=>a.map(u=>`UNIT ${u.id} ${u.name}`).join(', ');
+  const L=r=>lights.filter(u=>res(u)===r);
+  const out=[];
+  if(lights.length&&L('fail').length===lights.length&&(!beams.length||beams.every(u=>res(u)==='fail'))){
+    out.push('ไม่มีดวงไหนติดเลย: (1) ดูว่าสถานะบอร์ดขึ้น "พร้อมส่ง" และเฟรมถูกเพิ่มขึ้นเรื่อย ๆ (2) สลับสาย A กับ B ที่ขั้วสกรูในกล่อง แล้วทดสอบใหม่ (3) ตรวจว่าเสียบสายเส้นที่ถอดจาก KING KONG จริง (4) โคมเปิดไฟอยู่และอยู่ในโหมด DMX');
+  } else {
+    if(L('fail').length) out.push(`ไม่ติดเลย — ${list(L('fail'))}: ถ้า UNIT เหล่านี้อยู่ปลายสายต่อกัน มักเป็นสาย DMX ช่วงนั้นหลุดหรือเสีย/สัญญาณอ่อน · ถ้าอยู่กระจัดกระจาย โคมชุดนั้นอาจตั้ง address หรือโหมดไม่ตรงผัง`);
+    if(L('partial').length) out.push(`ติดไม่ครบ — ${list(L('partial'))}: ดวงที่ไม่ติดอาจตั้ง address ต่างจากดวงอื่นในกลุ่ม หรือสาย DMX ก่อนถึงดวงนั้นหลวม/หลุด (ถ้าดวงที่ไม่ติดต่อท้ายกันหมด มักเป็นสาย)`);
+    if(L('color').length) out.push(`สีผิด — ${list(L('color'))}: โคมอาจตั้งโหมดช่องไม่ตรงตาราง (เช่น ไม่ใช่โหมด 8 ช่อง) หรือตารางช่องในหน้า DMX Helper ไม่ตรงรุ่นจริง — จดว่าเห็นสีอะไรตอนไหนแล้วส่งให้ผมดู`);
+    // ---- Beam ----
+    if(beams.length){
+      const B=r=>beams.filter(u=>res(u)===r), fr=f=>wiz.res['fn:'+f];
+      const moved=['pan','tilt'].some(f=>fr(f)==='pass'||fr(f)==='partial');
+      if(B('fail').length===beams.length){
+        if(moved) out.push('Beam ขยับได้แต่ไม่มีแสงเลย: (1) ถ้าเป็นโคมหลอดดิสชาร์จ หลอดอาจยังไม่ได้สั่งเปิด — ลองเปิดหลอดจาก KING KONG ก่อน แล้วค่อยสลับสายมากล่องเรา (2) ช่อง Shutter/Dimmer อาจไม่ใช่ช่อง 7/8 ตามตาราง');
+        else if(fr('pan')==='fail'&&fr('tilt')==='fail') out.push('Beam ไม่ตอบสนองเลย (ไม่ติดและไม่ขยับ): โคมอาจไม่ได้ตั้งโหมด 16 ช่อง (Mode 2) หรือ address ไม่ตรงผัง หรือสายช่วงที่ไปถึง Beam หลุด');
+        else out.push(`Beam ไม่ติดเลยทุกตัว: ช่อง Shutter/Dimmer อาจไม่ตรงตาราง หรือหลอดยังไม่เปิด`);
+      } else if(B('fail').length) out.push(`Beam ที่ไม่ติด — ${list(B('fail'))}: ตัวนั้นอาจตั้ง address ไม่ตรงผัง หรือสายช่วงนั้นหลุด`);
+      if(B('partial').length) out.push(`Beam ที่ติดค้างไม่ดับ — ${list(B('partial'))}: ช่อง Shutter กับ Dimmer อาจสลับกัน หรือโคมตั้งโหมดช่องไม่ตรง`);
+      if(B('color').length) out.push(`Beam ที่ทำอย่างอื่นแทนติด-ดับ — ${list(B('color'))}: ลำดับช่องไม่ตรงตาราง GA082 Mode 2 — จดว่าเห็นอะไรแล้วส่งให้ผม`);
+      for(const f of WIZ_MHFN){
+        const r=fr(f.fn);
+        if(r==='fail') out.push(`Beam ${f.name}: ไม่มีอะไรเกิด — ช่อง ${f.short} ไม่ตรงตาราง หรือโคมตั้งโหมดช่องไม่ตรง`);
+        else if(r==='color') out.push(`Beam ${f.name}: เกิดอย่างอื่นแทน — ลำดับช่องไม่ตรงตาราง จดว่าเกิดอะไรแล้วส่งให้ผม จะแก้ตารางให้`);
+        else if(r==='partial') out.push(`Beam ${f.name}: ทำแค่บางตัว — ตัวที่ไม่ทำอาจตั้งโหมดช่องต่างจากตัวอื่น`);
+      }
+      const beamKeys=beams.map(u=>'u'+u.id).concat(WIZ_MHFN.map(f=>'fn:'+f.fn));
+      if(beamKeys.every(k=>wiz.res[k]==='pass')) out.push('Beam ผ่านทุกข้อ: ตารางช่อง GA082 ที่ใช้อยู่ถูกต้อง ✓');
+    }
+  }
+  if(wiz.allRes&&wiz.allRes!=='pass'&&wiz.allRes!=='skip'&&wiz.steps.every(s=>!['fail','partial'].includes(wiz.res[wizKey(s)])))
+    out.push('ทีละ UNIT ผ่าน แต่เปิดพร้อมกันไม่ครบ: อาจเป็นไฟบ้าน/ปลั๊กของโคมบางชุด หรือสัญญาณอ่อนเมื่อสายยาวและโคมเยอะ');
+  const skipped=wiz.steps.filter(s=>!wiz.res[wizKey(s)]||wiz.res[wizKey(s)]==='skip');
+  if(skipped.length) out.push(`ยังไม่ได้ดู — ${skipped.map(s=>s.k==='unit'?`UNIT ${units[s.i].id} ${units[s.i].name}`:`Beam ${WIZ_MHFN.find(f=>f.fn===s.fn).short}`).join(', ')}: กด "ซ้ำ" ที่แถวนั้นเพื่อทดสอบอีกครั้ง`);
+  if(dmx.stats&&dmx.stats.bad>0) out.push(`บอร์ดรายงานเฟรมเสีย ${dmx.stats.bad} เฟรม: สาย USB อาจหลวมหรือยาวเกินไป`);
+  const mhOff=units.filter(u=>u.type==='mh').length-beams.length;
+  if(mhOff>0) out.push(`Beam (Moving Head) ${mhOff} UNIT ไม่ได้ทดสอบ — ติ๊ก "ทดสอบ Beam ด้วย" ในหน้าเริ่มทดสอบ`);
+  if(wiz.steps.length&&wiz.steps.every(s=>wiz.res[wizKey(s)]==='pass')&&wiz.allRes==='pass')
+    out.unshift('ผ่านทั้งหมด ✓ ใช้โหมด "ตามคอนโซล (จอย + ซีน)" คุมไฟจริงได้');
+  return out;
+}
+function wizReportText(){
+  const d=wiz.startedAt||new Date();
+  const lines=[`ผลทดสอบไฟ — DMX Hall Console`, `วันที่ ${d.toLocaleString('th-TH')}`,
+    `ผังไฟ: ${PATCH.source}`, dmx.stats?`บอร์ด: เฟรมถูก ${dmx.stats.ok} · เสีย ${dmx.stats.bad}`:'', ''];
+  for(const u of units){
+    const st=wiz.steps.find(s=>s.k==='unit'&&s.i===u.id-1);
+    lines.push(`UNIT ${String(u.id).padStart(2)}  ${u.name} (address ${u.addr}, ${u.n} ดวง): ${st?wizResText(st,wiz.res[wizKey(st)]):'ไม่ได้ทดสอบ'}`);
+  }
+  for(const s of wiz.steps.filter(s=>s.k==='fn'))
+    lines.push(`Beam ${WIZ_MHFN.find(f=>f.fn===s.fn).name}: ${wizResText(s,wiz.res[wizKey(s)])}`);
+  lines.push(`ทุกดวงพร้อมกัน: ${wiz.allRes?WIZ_TXT.light[wiz.allRes]:'ยังไม่ได้ดู'}`,'','คำแนะนำ:',...wizAdvice().map(a=>'- '+a));
+  return lines.filter((l,i)=>l!==''||i>3).join('\r\n');
+}
+function wizDownload(){
+  const d=wiz.startedAt||new Date(), p2=n=>String(n).padStart(2,'0');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+wiz.report],{type:'text/plain;charset=utf-8'}));
+  a.download=`ผลทดสอบไฟ-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.txt`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function wizCopy(btn){
+  try{ await navigator.clipboard.writeText(wiz.report); }
+  catch(e){ const t=document.createElement('textarea'); t.value=wiz.report; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  btn.textContent='คัดลอกแล้ว ✓';
+}
+
+function wizRender(){
+  const W=dq('wiz'); if(!W) return;
+  wiz.lastConn='';
+  const keys='<div class="wkeys">จอย: ✕/A ผ่าน · ○/B ปุ่มแดง · □/X ปุ่มส้ม · △/Y ปุ่มม่วง · L1 ย้อน · R1 ข้าม · Start ค้างจังหวะ<br>คีย์บอร์ด: 1 2 3 4 · ← ย้อน · → ข้าม · Space ค้างจังหวะ · Esc ปิด</div>';
+  if(wiz.step==='check'){
+    const mh=units.filter(u=>u.type==='mh'), n=units.filter(u=>u.type!=='mh'||dmx.includeMH);
+    const need=dmx.includeMH?5:4;
+    W.innerHTML=`<h3>ระบบทดสอบไฟในห้อง</h3>
+      <div class="wsub">เปิดทีละ UNIT ให้ดูจากพื้นว่าติดครบและทำงานถูก แล้วกดผลด้วยจอยหรือปุ่มบนจอ ไม่ต้องขึ้นไปที่ไฟ</div>
+      <div class="wsec">จะทดสอบ</div>
+      <div>${n.length} UNIT · ${n.reduce((a,u)=>a+u.n,0)} ดวง</div>
+      ${mh.length?`<label class="wmh"><input type="checkbox" id="wizMH"${dmx.includeMH?' checked':''}> <b>ทดสอบ Beam (Moving Head GA082 × ${mh.length}) ด้วย</b><br>
+        <span>ติด-ดับทีละตัว แล้วทดสอบ Pan · Tilt · วงล้อสี · โกโบ ทุกตัวพร้อมกัน เพื่อยืนยันตารางช่องที่ยังไม่ได้เทียบคู่มือ · หัวไฟจะขยับจริง</span></label>`:''}
+      <div class="wsec">ก่อนเริ่ม</div>
+      ${WIZ_ITEMS.slice(0,need).map((t,i)=>`<label><input type="checkbox" class="chk" data-i="${i}"${wiz.checks[i]?' checked':''}> ${t}</label>`).join('')}
+      <div class="wconn" id="wizConn"></div>
+      <div class="edRow"><label>ความสว่าง</label><input type="range" id="wizLevel" min="10" max="100" value="${Math.round(wiz.level*100)}"><span class="edVal" id="wizLevelTxt">${Math.round(wiz.level*100)}%</span></div>
+      <label><input type="checkbox" id="wizVoice"${wiz.voice?' checked':''}> อ่านชื่อขั้นทดสอบออกเสียง (เดินดูไฟได้โดยไม่ต้องมองจอ)</label>
+      ${keys}
+      <div class="row"><button id="wizStartBtn" class="go" disabled>เริ่มทดสอบ (✕/A)</button><button id="wizCloseBtn">ปิด</button></div>`;
+  } else if(wiz.step==='unit'||wiz.step==='all'){
+    const all=wiz.step==='all', st=wizCur(), list=wizUnits(), u=list[0];
+    const kind=all?'light':wizKind(st), T=WIZ_TXT[kind];
+    const prog=wiz.steps.map((s,k)=>{ const r=wiz.res[wizKey(s)];
+      return `<span class="${!all&&k===wiz.idx?'cur':''}${s.k==='fn'||units[s.i].type==='mh'?' mh':''}" style="${r?'background:'+WIZ_COL[r]:''}"></span>`; }).join('')+
+      `<span class="${all?'cur':''}" style="${wiz.allRes?'background:'+WIZ_COL[wiz.allRes]:''};flex:2"></span>`;
+    let head, seq;
+    if(all){
+      head=`<div class="wunit">ขั้นสุดท้าย</div><div class="wname">ทุกดวงพร้อมกัน</div><div class="wmeta">${list.length} UNIT · ${list.reduce((a,x)=>a+x.n,0)} ดวง</div>`;
+      seq='PAR วน แดง → เขียว → น้ำเงิน → ขาว · COB/Molefay สลับขาวอุ่น ↔ ขาวเย็น'+(wizBeams().length?' · Beam ติดค้าง':'')+'<br>ดูว่า: <b>ทุกดวงในห้องต้องติด</b>';
+    } else if(st.k==='fn'){
+      const f=WIZ_MHFN.find(x=>x.fn===st.fn);
+      head=`<div class="wunit">Beam ทุกตัว · ขั้น ${wiz.idx+1}/${wiz.steps.length}</div><div class="wname">${f.name}</div>
+        <div class="wmeta">${MODEL_NAME.mh} × ${list.length} ตัว · ยืนยันตารางช่อง</div>`;
+      seq=`ที่ควรเห็น: ${f.expect}<br>ดูว่า: <b>ทุกตัวทำพร้อมกัน</b> และไม่มีอย่างอื่นเกิดแทน (เช่น สั่ง Pan แล้วสีเปลี่ยน = ตารางช่องผิด ให้กด "ทำอย่างอื่น")`;
+    } else {
+      head=`<div class="wunit">UNIT ${u.id} · ขั้น ${wiz.idx+1}/${wiz.steps.length}</div><div class="wname">${escH(u.name)}</div>
+        <div class="wmeta">${u.n} ดวง · ${wizPlace(u)}<br>address ${u.addr} · ${MODEL_NAME[u.type]}</div>`;
+      seq=u.type==='mh'?`ที่ควรเห็น: ลำแสงติด ↔ ดับ สลับทุก ${WIZ_PHASE_SEC} วินาที หัวชี้ตามทิศในผังและไม่ส่าย<br>ดูว่า: <b>Beam ตัวนี้ตัวเดียว</b>ติด-ดับตามจังหวะ`
+        :`ลำดับที่ควรเห็น: ${WIZ_PHASES[u.type].map(p=>p.name).join(' → ')} (เปลี่ยนทุก ${WIZ_PHASE_SEC} วินาที)<br>ดูว่า: <b>ติดครบ ${u.n} ดวง</b> · สีเปลี่ยนตามลำดับ · ดวงอื่นดับหมด`;
+    }
+    W.innerHTML=`<div class="wtop"><b>ระบบทดสอบไฟ</b><span class="wconn" id="wizConn"></span></div>
+      <div class="wprog">${prog}</div>${head}
+      <div class="wphase"><span id="wizSwatch"></span><span id="wizPhaseName"></span>${wiz.hold?'<span class="whold">ค้างไว้</span>':''}</div>
+      <div class="wseq">${seq}</div>
+      <div class="wbtns">
+        <button data-r="pass" class="wpass">${WIZ_SYM.pass} ${T.pass}<small>✕/A · 1</small></button>
+        <button data-r="fail" class="wfail">${WIZ_SYM.fail} ${T.fail}<small>○/B · 2</small></button>
+        <button data-r="partial" class="wpart">${WIZ_SYM.partial} ${T.partial}<small>□/X · 3</small></button>
+        <button data-r="color" class="wcol">${WIZ_SYM.color} ${T.color}<small>△/Y · 4</small></button></div>
+      <div class="row"><button id="wizBackBtn"${(all||wiz.idx>0)&&!wiz.retest?'':' disabled'}>◀ ย้อน</button>
+        <button id="wizHoldBtn">${wiz.hold?'▶ เล่นต่อ':'⏸ ค้างจังหวะ'}</button><button data-r="skip">ข้าม ▶</button></div>
+      ${keys}
+      <div class="row"><button id="wizStopBtn">หยุดทดสอบ</button></div>`;
+    wizRenderPhase();
+  } else {   // summary
+    const cnt=r=>wiz.steps.filter(s=>wiz.res[wizKey(s)]===r).length;
+    const d=wiz.startedAt||new Date();
+    const cell=(st,r)=>!st?'<span style="color:#666">ไม่ได้ทดสอบ</span>':r?`<b style="color:${WIZ_COL[r]}">${wizResText(st,r)}</b>`:'<span style="color:#999">ยังไม่ได้ดู</span>';
+    const rows=units.map(u=>{ const k=wiz.steps.findIndex(s=>s.k==='unit'&&s.i===u.id-1), st=wiz.steps[k];
+      return `<tr><td>${u.id}</td><td>${escH(u.name)}</td><td style="color:#888">${u.addr}</td><td>${cell(st,st&&wiz.res[wizKey(st)])}</td><td>${k<0?'':`<button data-retest="${k}">ซ้ำ</button>`}</td></tr>`; }).join('')+
+      wiz.steps.map((s,k)=>s.k!=='fn'?'':`<tr><td></td><td>Beam: ${WIZ_MHFN.find(f=>f.fn===s.fn).name}</td><td></td><td>${cell(s,wiz.res[wizKey(s)])}</td><td><button data-retest="${k}">ซ้ำ</button></td></tr>`).join('');
+    W.innerHTML=`<h3>ผลทดสอบ</h3><div class="wsub">${d.toLocaleString('th-TH')} · ${wiz.steps.length} ขั้น</div>
+      <div class="wcount"><span style="color:#4caf50">ผ่าน ${cnt('pass')}</span> · <span style="color:#e53935">ไม่ผ่าน ${cnt('fail')}</span> ·
+        <span style="color:#ff9800">ไม่ครบ ${cnt('partial')}</span> · <span style="color:#ab47bc">ผิดอย่าง ${cnt('color')}</span> · ข้าม ${cnt('skip')}</div>
+      <table class="wtab">${rows}<tr><td></td><td><b>ทุกดวงพร้อมกัน</b></td><td></td><td>${wiz.allRes?`<b style="color:${WIZ_COL[wiz.allRes]}">${WIZ_TXT.light[wiz.allRes]}</b>`:'-'}</td>
+        <td><button data-retest="all">ซ้ำ</button></td></tr></table>
+      <div class="wsec">คำแนะนำ</div><ul>${wizAdvice().map(a=>`<li>${escH(a)}</li>`).join('')}</ul>
+      <div class="row"><button id="wizCopyBtn">คัดลอกผล</button><button id="wizDlBtn">ดาวน์โหลดรายงาน (.txt)</button></div>
+      <div class="row"><button id="wizAgainBtn">ทดสอบใหม่ทั้งหมด</button><button id="wizCloseBtn" class="go">ปิด (ดับไฟทั้งหมด)</button></div>
+      <div class="wkeys">ผลนี้บันทึกไว้ในเครื่องแล้ว · เลิกใช้แล้วอย่าลืมเสียบสายกลับเข้า KING KONG</div>`;
+  }
+  wizRenderStatus();
+}
+function wizRenderPhase(){
+  const sw=dq('wizSwatch'); if(!sw||!(wiz.step==='unit'||wiz.step==='all')) return;
+  const st=wizCur(), list=wizUnits();
+  const u=wiz.step==='all'?(list.find(x=>x.type==='par')||list[0]):list[0]; if(!u) return;
+  const p=wizPhase(u), [r,g,b]=p.off?[20,20,20]:realColorOf(u.type,p.color);
+  sw.style.background=`rgb(${r},${g},${b})`; sw.style.color=sw.style.background;
+  dq('wizPhaseName').textContent=wizPhaseLabel(st,u);
+}
+function wizRenderStatus(){
+  const c=wizConnText();
+  if(c.html!==wiz.lastConn){ wiz.lastConn=c.html; const el=dq('wizConn'); if(el){ el.innerHTML=c.html; el.className='wconn '+(c.ok?'ok':'bad'); } }
+  const sb=dq('wizStartBtn'); if(sb) sb.disabled=!wizReady();
+}
+function wizTick(dt){
+  if((wiz.step==='unit'||wiz.step==='all')&&!wiz.hold){
+    const before=wizK(); wiz.t+=dt;
+    if(wizK()!==before) wizRenderPhase();
+  }
+  // จอย (ปุ่มมาตรฐาน): 0=✕/A 1=○/B 2=□/X 3=△/Y 4=L1 5=R1 9=Start 14=ลูกศรซ้าย 15=ลูกศรขวา
+  const pad=(navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[])[0];
+  const p=pad?pad.buttons.map(b=>b.pressed):[], e=i=>p[i]&&!wiz.padPrev[i];
+  wiz.padPrev=p;
+  if(wiz.step==='unit'||wiz.step==='all'){
+    if(e(0)) wizMark('pass'); else if(e(1)) wizMark('fail'); else if(e(2)) wizMark('partial'); else if(e(3)) wizMark('color');
+    else if(e(4)||e(14)) wizBack(); else if(e(5)||e(15)) wizMark('skip'); else if(e(9)) wizToggleHold();
+  } else if(wiz.step==='check'&&e(0)) wizStart();
+  wizRenderStatus();
+}
+
+dq('wizOpenBtn').onclick=wizOpen;
+dq('wiz').addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button'); if(!b||b.disabled) return;
+  if(b.dataset.r) wizMark(b.dataset.r);
+  else if(b.dataset.retest==='all'){ wiz.retest=false; wizGo('all'); }
+  else if(b.dataset.retest){ wiz.idx=+b.dataset.retest; wiz.retest=true; wizGo('unit'); }
+  else switch(b.id){
+    case 'wizStartBtn': wizStart(); break;
+    case 'wizConnBtn': dmxConnect(); break;
+    case 'wizCloseBtn': wizClose(wiz.step==='summary'||wiz.step==='check'); break;
+    case 'wizStopBtn': wizClose(false); break;
+    case 'wizBackBtn': wizBack(); break;
+    case 'wizHoldBtn': wizToggleHold(); break;
+    case 'wizCopyBtn': wizCopy(b); break;
+    case 'wizDlBtn': wizDownload(); break;
+    case 'wizAgainBtn': wizStart(); break;
+  }
+});
+dq('wiz').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.classList&&t.classList.contains('chk')){ wiz.checks[+t.dataset.i]=t.checked; wizRenderStatus(); }
+  else if(t.id==='wizVoice') wiz.voice=t.checked;
+  else if(t.id==='wizMH') wizSetMH(t.checked);
+});
+dq('wiz').addEventListener('input',e=>{
+  if(e.target.id==='wizLevel'){ wiz.level=e.target.value/100; dq('wizLevelTxt').textContent=e.target.value+'%'; }
+});
+if(typeof addEventListener==='function') addEventListener('keydown',e=>{
+  if(!wiz.open) return;
+  if(e.key==='Escape'){ wizClose(wiz.step==='summary'||wiz.step==='check'); e.preventDefault(); return; }
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.type==='range') return;
+  if(wiz.step!=='unit'&&wiz.step!=='all') return;
+  const map={'1':'pass','Enter':'pass','2':'fail','3':'partial','4':'color','ArrowRight':'skip'};
+  if(map[e.key]){ wizMark(map[e.key]); e.preventDefault(); }
+  else if(e.key==='ArrowLeft'){ wizBack(); e.preventDefault(); }
+  else if(e.key===' '){ wizToggleHold(); e.preventDefault(); }
+});
+
+// ---------- Arduino จำลอง: รัน dmx_bridge จริงบนตัวจำลองชิป แล้วแสดงสัญญาณ DMX ที่ถอดได้ ----------
+async function virtStart(){
+  if(dmx.port){ dmxStatus('ตัดการเชื่อมต่อบอร์ดจริงก่อน'); return; }
+  dq('dmxVirt').disabled=true; dmxStatus('กำลังโหลดตัวจำลองชิป ATmega328P…');
+  try{
+    dmx.ready=false; dmx.sent.fill(-1); dmx.decoded.fill(0);
+    dmx.virt=await createVirtualArduino(DMX_BRIDGE_HEX,{
+      onLine:ln=>onBridgeLine(ln),
+      onDmxFrame:f=>{ dmx.decoded.fill(0); dmx.decoded.set(f.subarray(0,Math.min(f.length,DMX_CH)),1); }
+    });
+    dq('virtBox').style.display='';
+    dmxStatus('Arduino จำลองเริ่มทำงาน รอ READY…');
+  }catch(e){ dmx.virt=null; dmxStatus('โหลดตัวจำลองไม่ได้ (ต้องต่ออินเทอร์เน็ต): '+e.message); }
+  dq('dmxVirt').disabled=false; updateDmxUI();
+}
+function virtStop(){
+  if(!dmx.virt) return;
+  dmx.virt.stop(); dmx.virt=null; dmx.ready=false; dmx.busy=false;
+  dq('virtBox').style.display='none'; dmxStatus('ปิด Arduino จำลองแล้ว'); updateDmxUI();
+}
+dq('dmxVirt').onclick=()=>dmx.virt?virtStop():virtStart();
+
+const gridCv=dq('dmxGrid'), gctx=gridCv.getContext('2d');
+const GC=15, GL=32, GH=16;
+const swEls=units.map(u=>{ const d=document.createElement('div'); d.className='uSw'; d.textContent=u.id;
+  d.title=`UNIT ${u.id} ${u.name}`; dq('virtUnits').appendChild(d); return d; });
+function unitColorFromDmx(u){
+  const d=dmx.decoded, a=u.addr, t=TEMPLATES[u.type]; if(!t) return [0,0,0];
+  const val=role=>{ const i=t.ch.indexOf(role); return i<0?0:d[a+i]; };
+  const dim=val('dimmer')/255;
+  if(u.type==='par') return [val('red'),val('green'),val('blue')].map(x=>x*dim);
+  if(u.type==='mh') return [255,255,255].map(x=>x*dim);
+  let w=0,c=0,nw=0,nc=0;
+  t.ch.forEach((r,i)=>{ if(r.startsWith('warm')){w+=d[a+i];nw++;} if(r.startsWith('cool')){c+=d[a+i];nc++;} });
+  w=nw?w/nw/255:0; c=nc?c/nc/255:0;
+  return [255*w+200*c,170*w+220*c,90*w+255*c].map(x=>Math.min(255,x)*dim);
+}
+function drawVirt(){
+  if(!dmx.virt) return;
+  const d=dmx.decoded;
+  gctx.fillStyle='#000'; gctx.fillRect(0,0,gridCv.width,gridCv.height);
+  gctx.font='9px system-ui'; gctx.fillStyle='#777'; gctx.textAlign='center';
+  for(let c=0;c<16;c++) gctx.fillText(String(c+1),GL+c*GC+GC/2,11);
+  for(let r=0;r<16;r++){
+    const u=units.find(x=>x.addr===r*16+1), used=u?(TEMPLATES[u.type]||{ch:[]}).ch.length:0;
+    gctx.textAlign='right'; gctx.fillStyle='#aaa'; gctx.fillText('U'+(r+1),GL-5,GH+r*GC+11);
+    for(let c=0;c<16;c++){
+      const v=d[r*16+c+1];
+      gctx.fillStyle=c<used?`rgb(${v},${v},${Math.min(255,v+25)})`:'#141414';
+      gctx.fillRect(GL+c*GC+1,GH+r*GC+1,GC-2,GC-2);
+    }
+  }
+  units.forEach((u,i)=>{ const [r,g,b]=unitColorFromDmx(u).map(Math.round); swEls[i].style.background=`rgb(${r},${g},${b})`; });
+  const st=dmx.virt.dmx, hz=st.frameCycles?16e6/st.frameCycles:0;
+  dq('virtStats').textContent=`รันโค้ด dmx_bridge จริงบนชิปจำลอง · ความเร็ว ${(dmx.virt.speed*100).toFixed(0)}% ของบอร์ดจริง · DMX ${hz.toFixed(1)} เฟรม/วินาที · break ${st.brkMin<1e9?(st.brkMin/16).toFixed(0):'-'} µs`;
+}
+setInterval(drawVirt,150);
+gridCv.addEventListener('mousemove',e=>{
+  const rc=gridCv.getBoundingClientRect(), x=e.clientX-rc.left-GL, y=e.clientY-rc.top-GH;
+  const c=Math.floor(x/GC), r=Math.floor(y/GC);
+  if(c<0||c>15||r<0||r>15){ dq('gridTip').textContent=''; return; }
+  const ch=r*16+c+1; dq('gridTip').textContent=`ช่อง ${ch} = ${dmx.decoded[ch]} · ${channelInfo(ch)}`;
+});
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

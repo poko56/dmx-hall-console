@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>วิธีต่อแบบไม่บัดกรี (3D) — Arduino Uno + โมดูล MAX485</title>
+<style>
+  html,body{margin:0;height:100%;background:#0c0e14;color:#dde;font:14px system-ui,sans-serif;overflow:hidden}
+  #ui{position:fixed;top:10px;right:10px;width:370px;max-height:calc(100vh - 20px);overflow:auto;background:#000c;border:1px solid #333;border-radius:10px;padding:12px 14px}
+  h1{font-size:15px;margin:0 0 2px}
+  .sub{color:#99a;font-size:12px}
+  .btns{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+  button{background:#232838;color:#eee;border:1px solid #445;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px}
+  button:hover{background:#2e3448}
+  button.hl{border-color:#fb0;color:#fb0}
+  .dots{display:flex;gap:5px;margin:4px 0 8px}
+  .dot{width:26px;height:6px;border-radius:3px;background:#333a4d;cursor:pointer}
+  .dot.on{background:#fb0}
+  #title{font-size:15px;font-weight:700;color:#fb0;margin:4px 0}
+  #body{line-height:1.6}
+  #body ul{margin:4px 0;padding-left:20px}
+  #body li{margin-bottom:4px}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  pre{background:#0b0d12;border:1px solid #2a2f3d;border-radius:6px;padding:8px;font-size:12px;color:#cfc;overflow:auto}
+  .warn{color:#fa8}
+  .note{font-size:11.5px;color:#889;line-height:1.5;margin-top:10px;border-top:1px solid #2a2f3d;padding-top:8px}
+  #hint{position:fixed;left:10px;bottom:10px;color:#889;font-size:12px;background:#000a;padding:4px 8px;border-radius:6px}
+  #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#f88;text-align:center;padding:30px}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="ui">
+  <h1>วิธีต่อแบบไม่บัดกรี (3 มิติ)</h1>
+  <div class="sub">Arduino Uno + breadboard 400 รู + โมดูล MAX485 + สาย DMX ที่ตัดครึ่ง</div>
+  <div class="btns">
+    <button id="prev">◀ ก่อนหน้า</button>
+    <button id="next">ถัดไป ▶</button>
+    <button id="all">ดูทั้งหมด</button>
+    <button id="zoomRes" class="hl">🔍 ซูมตัวต้านทาน</button>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div id="title"></div>
+  <div id="body"></div>
+  <div class="note">
+    วงแหวนสีเหลืองกะพริบ = รูหรือขาที่ต้องเสียบในขั้นนั้น<br>
+    ตำแหน่งขาของโมดูล MAX485 ในภาพเป็นแผนผัง ให้ดูตัวอักษรบนแผงจริง<br>
+    ใช้รางไฟคู่ <b>ล่าง</b> ของ breadboard เท่านั้น · แบบนี้ไม่มีไอโซเลชัน ใช้ทดสอบไฟ 1 ดวงนอกห้อง
+  </div>
+</div>
+<div id="hint">ลากเมาส์ = หมุน · ล้อเมาส์ = ซูม · คลิกขวาลาก = เลื่อน</div>
+<div id="err">โหลดไลบรารี 3D ไม่ได้ ต้องต่ออินเทอร์เน็ตตอนเปิดไฟล์นี้<br>(หรือใช้ไฟล์ nosolder-wiring.html แบบ 2 มิติแทน)</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+// ---------- scene ----------
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0c0e14);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.05,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true;
+scene.add(new THREE.AmbientLight(0xffffff,0.75));
+const dl=new THREE.DirectionalLight(0xffffff,1.0); dl.position.set(4,12,8); scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,0.35); dl2.position.set(-6,6,-6); scene.add(dl2);
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.1,...o});
+function box(w,h,d,c,p,parent=scene,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.copy(p);parent.add(m);return m;}
+function cyl(r,h,c,p,parent=scene,axis='y'){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),mat(c));
+  if(axis==='x')m.rotation.z=Math.PI/2; if(axis==='z')m.rotation.x=Math.PI/2; m.position.copy(p);parent.add(m);return m;}
+function label(text,pos,color='#fff',size=0.5,parent=scene){
+  const c=document.createElement('canvas');c.width=512;c.height=96;
+  const x=c.getContext('2d');x.font='bold 42px system-ui,sans-serif';x.textAlign='center';
+  const w=Math.min(500,x.measureText(text).width+30);
+  x.fillStyle='#000c';x.fillRect(256-w/2,8,w,80);x.fillStyle=color;x.fillText(text,256,62);
+  // sizeAttenuation:false = ป้ายขนาดคงที่บนจอ ไม่ใหญ่เกินตอนซูมใกล้
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,sizeAttenuation:false}));
+  const k=size*0.1;
+  s.position.copy(pos);s.scale.set(k*5.33,k,1);s.renderOrder=20;parent.add(s);return s;
+}
+// ป้ายที่แสดงเฉพาะตอนอยู่ขั้นนั้น
+const focusLabels=[];
+function focusLabel(text,pos,color,size,step){ const s=label(text,pos,color,size); focusLabels.push({s,step}); return s; }
+function tube(points,color,r,parent,emissive=false){
+  const curve=new THREE.CatmullRomCurve3(points,false,'centripetal');
+  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,80,r,10,false),mat(color,{emissive:color,emissiveIntensity:0}));
+  parent.add(m); return m;
+}
+
+// ---------- กลุ่มตามขั้น ----------
+const groups={}, rings=[], wireMeshes=[];
+function grp(step){ if(!groups[step]){const g=new THREE.Group();scene.add(g);groups[step]=g;} return groups[step]; }
+
+// ---------- โต๊ะ ----------
+box(30,0.2,20,0x171b26,V(1,-0.1,2));
+
+// ---------- Breadboard 400 รู ----------
+const BZ=-0.5, BXC=3.5, P=0.254;
+const colX=c=>BXC+(c-15.5)*P;
+const ROWZ={a:-1.5,b:-1.246,c:-0.992,d:-0.738,e:-0.484,f:0.484,g:0.738,h:0.992,i:1.246,j:1.5};
+const RAILZ={'+':2.1,'-':2.36,'t+':-2.1,'t-':-2.36};
+const HY=0.85;
+const hole=(c,r)=>V(colX(c),HY,BZ+ROWZ[r]);
+const rail=(c,s)=>V(colX(c),HY,BZ+RAILZ[s]);
+box(8.4,0.85,5.6,0xece8df,V(BXC,0.425,BZ));
+box(8.2,0.02,0.25,0xd2cdc2,V(BXC,0.86,BZ));                         // ร่องกลาง
+const holeGeo=new THREE.BoxGeometry(0.09,0.02,0.09), holeMat=mat(0x3d3a35);
+const holePos=[];
+for(let c=1;c<=30;c++){
+  for(const r in ROWZ) holePos.push(hole(c,r));
+  if((c-1)%6!==5) for(const s in RAILZ) holePos.push(rail(c,s));
+}
+const holes=new THREE.InstancedMesh(holeGeo,holeMat,holePos.length);
+holePos.forEach((p,i)=>{const m=new THREE.Matrix4();m.setPosition(p.x,p.y+0.005,p.z);holes.setMatrixAt(i,m);});
+scene.add(holes);
+// เส้นราง
+const railLine=(z,c,op=1)=>{const m=box(7.6,0.015,0.04,c,V(BXC,0.865,BZ+z),scene,{transparent:true,opacity:op});};
+railLine(1.96,0xe53935); railLine(2.5,0x1e88e5); railLine(-1.96,0x1e88e5,.35); railLine(-2.5,0xe53935,.35);
+// ไฮไลต์รางล่าง
+const rp=box(7.6,0.012,0.2,0xe53935,V(BXC,0.858,BZ+RAILZ['+']),scene,{transparent:true,opacity:.25});
+const rm=box(7.6,0.012,0.2,0x1e88e5,V(BXC,0.858,BZ+RAILZ['-']),scene,{transparent:true,opacity:.25});
+label('ราง + (แดง)',V(BXC+4.6,0.9,BZ+RAILZ['+']),'#ef9a9a',0.32);
+label('ราง − (น้ำเงิน)',V(BXC+4.8,0.9,BZ+RAILZ['-']+0.3),'#90caf9',0.32);
+label('รางคู่บน (ไม่ใช้)',V(BXC,1.2,BZ-2.9),'#888',0.28);
+// ตัวเลขคอลัมน์ / ตัวอักษรแถว
+[1,5,6,10,15,20,25,30].forEach(c=>label(String(c),V(colX(c),0.95,BZ-1.85),c===6?'#ffd54f':'#777',0.22));
+['f','g','h','i','j'].forEach(r=>label(r,V(colX(0)-0.05,0.95,BZ+ROWZ[r]),'#777',0.2));
+['a','b','c','d','e'].forEach(r=>label(r,V(colX(0)-0.05,0.95,BZ+ROWZ[r]),'#777',0.2));
+// ไฮไลต์คอลัมน์ 6 แถว f–j
+const SIG=6;
+const colHL=box(0.2,0.03,1.25,0xffd54f,V(colX(SIG),0.87,BZ+0.992),scene,{transparent:true,opacity:.35,emissive:0xffd54f,emissiveIntensity:.4});
+focusLabel('คอลัมน์ 6 แถว f–j (5 รูนี้ต่อถึงกัน)',V(colX(SIG)-0.2,1.7,BZ+0.1),'#ffd54f',0.3,3);
+
+// ---------- Arduino Uno R3 ----------
+const UX=-5.6, UZ=-0.4;
+const uno=new THREE.Group();uno.position.set(UX,0.45,UZ);scene.add(uno);
+box(6.9,0.15,5.3,0x1565c0,V(0,0,0),uno);
+box(1.6,1.1,1.25,0xb8b8c0,V(-3.7,0.6,-1.0),uno);
+box(1.5,1.0,0.95,0x151515,V(-3.0,0.55,1.85),uno);
+box(3.5,0.45,0.8,0x111111,V(1.3,0.3,0.1),uno);
+box(0.5,0.25,0.9,0xaaaaaa,V(-0.9,0.2,0.2),uno);
+function header(xs,z,n){ box(n*P,0.85,0.26,0x151515,V(xs+(n-1)*P/2,0.5,z),uno); }
+header(-1.4,-2.3,10); header(1.3,-2.3,8); header(-0.55,2.3,8); header(1.6,2.3,6);
+const sock=(lx,lz)=>V(UX+lx,0.45+0.075+0.95,UZ+lz);
+const UNO={ D3:sock(1.3+4*P,-2.3), V5:sock(-0.55+4*P,2.3), GND:sock(-0.55+5*P,2.3) };
+label('Arduino Uno R3',V(UX,2.2,UZ),'#8cf',0.5);
+label('USB → คอม',V(UX-4.6,1.6,UZ-1.0),'#8cf',0.32);
+label('D3',UNO.D3.clone().add(V(0,0.9,-0.35)),'#ffd54f',0.32);
+label('5V',UNO.V5.clone().add(V(-0.35,0.75,0.45)),'#ef9a9a',0.3);
+label('GND',UNO.GND.clone().add(V(0.35,0.75,0.45)),'#ddd',0.3);
+label('แถว POWER',V(UX+0.4,1.05,UZ+3.0),'#999',0.26);
+label('แถวขาดิจิทัล',V(UX+1.3,1.05,UZ-3.0),'#999',0.26);
+
+// ---------- โมดูล MAX485 ----------
+const MZ=5.0;
+const modG=new THREE.Group();scene.add(modG);
+box(4.4,0.12,1.4,0x1565c0,V(4.1,0.06,MZ),modG);
+box(0.6,0.15,0.5,0x111111,V(3.9,0.2,MZ+0.25),modG);
+label('โมดูล MAX485',V(3.4,0.8,MZ+1.0),'#fff',0.36);
+const PINX={RO:2.3,RE:2.6,DE:2.9,DI:3.2,VCC:3.6,B:3.9,A:4.2,GND:4.5};
+const PZ=MZ-0.5, PTOP=1.2;
+const MOD={};
+for(const n in PINX){
+  box(0.07,PTOP-0.12,0.07,0xd4af37,V(PINX[n],0.12+(PTOP-0.12)/2,PZ),modG);
+  box(0.24,0.1,0.24,0x111111,V(PINX[n],0.17,PZ),modG);
+  MOD[n]=V(PINX[n],PTOP,PZ);
+  label(n,V(PINX[n],0.45,PZ+0.42),n==='RO'?'#777':'#fff',0.22);
+}
+label('RO ไม่ต้องต่อ',V(PINX.RO-0.9,1.45,PZ),'#999',0.24);
+// ขั้วสกรู
+box(0.5,0.6,1.0,0x2e7d32,V(6.0,0.42,MZ),modG);
+const TER={A:V(6.25,0.42,MZ-0.25),B:V(6.25,0.42,MZ+0.25)};
+for(const k in TER){ cyl(0.11,0.05,0xb0bec5,V(6.0,0.74,TER[k].z),modG); box(0.16,0.02,0.03,0x546e7a,V(6.0,0.77,TER[k].z),modG);
+  label(k,V(6.0,1.15,TER[k].z),'#fff',0.28); }
+label('ขั้วสกรู',V(6.0,1.55,MZ),'#9ab',0.24);
+
+// ---------- ปลายสายจั๊มเปอร์ ----------
+function maleEnd(p,parent){                          // หัวตัวผู้เสียบรู/ซ็อกเก็ต
+  box(0.17,0.55,0.17,0x111111,p.clone().add(V(0,0.275,0)),parent);
+  box(0.05,0.3,0.05,0xd4af37,p.clone().add(V(0,-0.05,0)),parent);
+  return p.clone().add(V(0,0.55,0));
+}
+function femaleEnd(p,parent){                        // หัวตัวเมียสวมขาโมดูล
+  box(0.2,0.6,0.2,0x111111,p.clone().add(V(0,-0.2,0)),parent);
+  return p.clone().add(V(0,0.1,0));
+}
+function ring(p,parent){
+  const m=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.035,10,28),new THREE.MeshBasicMaterial({color:0xffeb3b,transparent:true,opacity:.9,depthTest:false}));
+  m.rotation.x=Math.PI/2; m.position.copy(p.clone().add(V(0,0.04,0))); m.renderOrder=15; parent.add(m); rings.push({m,parent}); return m;
+}
+const COLORS={red:0xef5350,gnd:0x78909c,orange:0xffa726,yellow:0xffd54f,green:0x66bb6a,white:0xf5f5f5,shield:0xbdbdbd};
+function jumper(step,color,a,aType,b,bType,lift,desc){
+  const g=grp(step);
+  const at=aType==='male'?maleEnd(a,g):femaleEnd(a,g);
+  const bt=bType==='male'?maleEnd(b,g):femaleEnd(b,g);
+  ring(a,g); ring(b,g);
+  const mid=at.clone().lerp(bt,0.5); mid.y=Math.max(at.y,bt.y)+lift;
+  const m=tube([at,at.clone().add(V(0,lift*0.35,0)),mid,bt.clone().add(V(0,lift*0.35,0)),bt],COLORS[color],0.06,g);
+  wireMeshes.push({step,m,color,desc});
+}
+
+// ขั้น 1: ไฟจาก Uno เข้าราง
+jumper(1,'red',UNO.V5,'male',rail(2,'+'),'male',1.2,'สายผู้-ผู้: Uno 5V → ราง + (คู่ล่าง)');
+jumper(1,'gnd',UNO.GND,'male',rail(2,'-'),'male',0.9,'สายผู้-ผู้: Uno GND → ราง − (คู่ล่าง)');
+// ขั้น 2: ไฟเข้าโมดูล
+jumper(2,'orange',rail(12,'+'),'male',MOD.RE,'female',0.8,'สายผู้-เมีย: ราง + → RE');
+jumper(2,'orange',rail(13,'+'),'male',MOD.DE,'female',1.0,'สายผู้-เมีย: ราง + → DE');
+jumper(2,'red',rail(16,'+'),'male',MOD.VCC,'female',0.8,'สายผู้-เมีย: ราง + → VCC');
+jumper(2,'gnd',rail(19,'-'),'male',MOD.GND,'female',0.7,'สายผู้-เมีย: ราง − → GND');
+// ขั้น 3: สัญญาณ + ตัวต้านทาน
+jumper(3,'yellow',UNO.D3,'male',hole(SIG,'f'),'male',1.8,'สายผู้-ผู้: Uno D3 → คอลัมน์ 6 แถว f');
+jumper(3,'yellow',hole(SIG,'h'),'male',MOD.DI,'female',0.9,'สายผู้-เมีย: คอลัมน์ 6 แถว h → DI');
+{ // ตัวต้านทาน 10kΩ รูปตัว U: ขาหนึ่ง j6 อีกขาราง +
+  const g=grp(3);
+  const pj=hole(SIG,'j'), pr=rail(SIG,'+');
+  const bodyY=1.25, z1=pj.z, z2=pr.z;
+  const legMat=0x9e9e9e;
+  tube([pj.clone().add(V(0,-0.2,0)),V(pj.x,bodyY,z1)],legMat,0.018,g);
+  tube([pr.clone().add(V(0,-0.2,0)),V(pr.x,bodyY,z2)],legMat,0.018,g);
+  const body=cyl(0.1,Math.abs(z2-z1)+0.12,0xd7b98a,V(pj.x,bodyY,(z1+z2)/2),g,'z');
+  [0x795548,0x111111,0xff9800,0xc9a227].forEach((c,i)=>cyl(0.104,0.05,c,V(pj.x,bodyY,z1+0.06+i*0.12+(i===3?0.08:0)),g,'z'));
+  ring(pj,g); ring(pr,g);
+  focusLabel('10kΩ (น้ำตาล-ดำ-ส้ม-ทอง)',V(pj.x,bodyY+0.45,(z1+z2)/2),'#ffcc80',0.32,3);
+  focusLabel('ขานี้ → j6',V(pj.x+0.75,0.95,z1),'#ffd54f',0.28,3);
+  focusLabel('ขานี้ → ราง + (ไม่ใช่ราง −)',V(pr.x+0.95,0.95,z2+0.15),'#ef9a9a',0.28,3);
+  wireMeshes.push({step:3,m:body,color:'resistor',desc:'ตัวต้านทาน 10kΩ: ขาหนึ่งเสียบ คอลัมน์ 6 แถว j อีกขาเสียบ ราง + (ไม่มีขั้ว เสียบด้านไหนก็ได้)'});
+}
+// ขั้น 4: สาย DMX
+{
+  const g=grp(4);
+  const head=V(9.6,0.45,7.4), split=V(7.4,0.3,6.3);
+  cyl(0.45,1.2,0x5b6270,head,g,'x');
+  cyl(0.38,0.05,0x2b2f37,head.clone().add(V(0.61,0,0)),g,'x');
+  label('หัว XLR ตัวเมีย → เสียบ DMX IN ของไฟ',head.clone().add(V(-2.6,0.9,0.6)),'#cfd8dc',0.32,g);
+  tube([head.clone().add(V(-0.6,0,0)),V(8.4,0.35,7.0),split],0x222222,0.13,g);
+  const cond=(color,to,desc,r=0.045)=>{
+    const m=tube([split,split.clone().lerp(to,0.5).add(V(0,0.5,0)),to.clone().add(V(0.35,0,0)),to],COLORS[color],r,g);
+    wireMeshes.push({step:4,m,color,desc});
+  };
+  cond('green',TER.A,'สายที่ต่อ ขา 3 ของหัว XLR → ขั้วสกรู A');
+  cond('white',TER.B,'สายที่ต่อ ขา 2 ของหัว XLR → ขั้วสกรู B');
+  ring(TER.A.clone().add(V(-0.25,0.32,0)),g); ring(TER.B.clone().add(V(-0.25,0.32,0)),g);
+  // ชีลด์ → ปลายตัวเมียของสายจั๊มเปอร์ + เทป → ราง −
+  const S=V(7.6,0.3,3.6);
+  const sm=tube([split,V(7.7,0.6,5.0),S],COLORS.shield,0.04,g);
+  wireMeshes.push({step:4,m:sm,color:'shield',desc:'ชีลด์ (ขา 1): บิดเกลียว สอดในปลายตัวเมียของสายจั๊มเปอร์ พันเทป'});
+  box(0.22,0.22,0.6,0x111111,S.clone().add(V(0,0,-0.3)),g);
+  box(0.26,0.26,0.25,0x263238,S.clone().add(V(0,0,-0.05)),g);              // เทป
+  focusLabel('ปลายตัวเมีย + เทป',S.clone().add(V(0.9,0.5,0)),'#bbb',0.28,4);
+  const rt=maleEnd(rail(28,'-'),g); ring(rail(28,'-'),g);
+  const m2=tube([S.clone().add(V(0,0,-0.6)),V(7.3,1.2,2.6),rt.clone().add(V(0,0.4,0)),rt],COLORS.gnd,0.06,g);
+  wireMeshes.push({step:4,m:m2,color:'gnd',desc:'สายจั๊มเปอร์ต่อจากชีลด์ → ราง −'});
+}
+
+// ---------- ขั้นตอน ----------
+const css=c=>c==='resistor'?'#d7b98a':'#'+COLORS[c].toString(16).padStart(6,'0');
+const STEPS=[
+ {t:'ขั้น 1: ต่อไฟจาก Uno เข้า breadboard',cam:[V(-1.5,0.8,1.2),V(-1.5,7.5,9.5)],extra:`
+   <li class="warn"><b>ถอดสาย USB ออกก่อนต่อสายทุกครั้ง</b></li>
+   <li>รางยาวทั้งแถว เสียบรูไหนในรางเดียวกันก็ได้</li>`},
+ {t:'ขั้น 2: ต่อไฟเข้าโมดูล MAX485',cam:[V(3.4,0.8,3.6),V(3.4,6.5,10.5)],extra:`
+   <li>สายผู้-เมีย: ปลาย<b>ตัวผู้</b>เสียบ breadboard ปลาย<b>ตัวเมีย</b>สวมขาโมดูล</li>
+   <li>DE และ RE ต่อราง + = โมดูล "ส่งอย่างเดียว"</li>
+   <li><b>RO ไม่ต้องต่อ</b></li>`},
+ {t:'ขั้น 3: สัญญาณ D3 → DI + ตัวต้านทาน 10kΩ',cam:[V(colX(6)+0.3,0.8,BZ+1.4),V(colX(6)-1.2,5.5,BZ+7.0)],extra:`
+   <li>รู f–j ในคอลัมน์ 6 เชื่อมกันข้างใน: D3 (f), DI (h), ตัวต้านทาน (j) จึงต่อถึงกัน</li>
+   <li>ตัวต้านทานงอขาเป็นรูปตัว U: ขาหนึ่ง <b>j6</b> อีกขา <b>ราง +</b> ตรงลงมา — <b>ไม่ใช่ราง −</b></li>
+   <li>หน้าที่: ดึงสัญญาณไว้สถานะว่างตอนบอร์ดรีเซ็ต ไฟจะไม่กะพริบมั่วตอนเปิดเครื่อง</li>`},
+ {t:'ขั้น 4: ต่อสาย DMX ที่ตัดครึ่ง',cam:[V(6.6,0.6,5.0),V(9.0,6.0,11.5)],extra:`
+   <li>ตัดสายให้เหลือฝั่งหัวตัวเมีย ~1.5 ม. ปอกฉนวนนอก ~3 ซม.</li>
+   <li>ใช้มิเตอร์โหมดโอห์ม แตะขาในหัว XLR (มีเลข 1, 2, 3) กับปลายสายทีละเส้น — <b>อย่าเดาจากสี</b></li>
+   <li>ปอกปลาย 5–7 มม. คลายสกรู สอดสาย ขันแน่น</li>
+   <li>ถ้าไฟไม่ตอบสนองตอนทดสอบ ให้สลับสาย A กับ B</li>`},
+ {t:'ขั้น 5: ตรวจก่อนเสียบ USB',cam:[V(1,0.5,1.8),V(1,13,12)],extra:`
+   <li>มิเตอร์โหมดโอห์ม วัดระหว่างราง + กับราง − ต้อง<b>ไม่ใช่ 0</b> (ถ้า 0 = ช็อต ห้ามเสียบ USB)</li>
+   <li>สายทุกเส้นแน่น ไม่มีลวดเปลือยแตะกัน โดยเฉพาะที่ขั้วสกรู A/B</li>
+   <li>10kΩ อยู่ระหว่างคอลัมน์ 6 กับราง + ไม่ใช่ราง −</li>
+   <li><b>ยังไม่ต้องเสียบหัว XLR เข้าไฟ</b></li>`},
+ {t:'ขั้น 6: ทดสอบ',cam:[V(1,0.5,1.8),V(1,13,12)],extra:`
+   <li><b>6.1</b> อัปโหลดสเก็ตช์นี้ แล้ววัดแรงดัน DC ที่ขั้วสกรู A (สายแดงมิเตอร์) เทียบ B (สายดำ)
+<pre>void setup(){ pinMode(3, OUTPUT); }
+void loop(){
+  digitalWrite(3, HIGH); delay(2000); // A−B เป็นบวก
+  digitalWrite(3, LOW);  delay(2000); // A−B เป็นลบ
+}</pre>ค่าต้องสลับบวก/ลบทุก 2 วินาที</li>
+   <li><b>6.2</b> เปิด <b>C:\Arduino\dmx_bridge\dmx_bridge.ino</b> → อัปโหลด (ไม่ต้องติดตั้งไลบรารีเพิ่ม)</li>
+   <li><b>6.3</b> ตั้ง address ไฟเป็น 1 → เสียบหัว XLR เข้า DMX IN ของไฟ</li>
+   <li><b>6.4</b> Serial Monitor (57600, Newline): พิมพ์ <b>1=255</b> แล้ว <b>2=255</b> · พิมพ์ <b>b</b> เพื่อดับ</li>
+   <li><b>6.5</b> จะใช้ hall-sim.html ต้องปิด Serial Monitor ก่อน</li>`},
+];
+const LAST=STEPS.length;
+let step=1, showAll=false;
+const dots=document.getElementById('dots');
+STEPS.forEach((_,i)=>{const d=document.createElement('div');d.className='dot';d.onclick=()=>{showAll=false;step=i+1;apply(true);};dots.appendChild(d);});
+
+// ---------- กล้องเคลื่อนไปจุดของขั้น ----------
+let camGoal=null;
+function flyTo(target,pos){ camGoal={target:target.clone(),pos:pos.clone()}; }
+controls.addEventListener('start',()=>{camGoal=null;});
+const OVERVIEW=[V(1,0.5,1.8),V(1,13,12)];
+camera.position.copy(OVERVIEW[1]); controls.target.copy(OVERVIEW[0]);
+
+function apply(fly){
+  const s=showAll?LAST:step;
+  for(const k in groups) groups[k].visible=(+k)<=s;
+  for(const w of wireMeshes){ const cur=!showAll&&w.step===step;
+    if(w.m.material.emissive) w.m.material.emissiveIntensity=cur?0.55:0; }
+  for(const r of rings) r.m.visible=!showAll&&groups[step]===r.parent;
+  for(const f of focusLabels) f.s.visible=!showAll&&step===f.step;
+  colHL.visible=s>=3;
+  document.getElementById('title').textContent=showAll?'ภาพรวมการต่อทั้งหมด':STEPS[step-1].t;
+  const list=wireMeshes.filter(w=>showAll?w.step<=4:w.step===step)
+    .map(w=>`<li><span class="sw" style="background:${css(w.color)}"></span>${w.desc}</li>`).join('');
+  document.getElementById('body').innerHTML=`<ul>${list}${showAll?'':STEPS[step-1].extra}</ul>`;
+  [...dots.children].forEach((d,i)=>d.classList.toggle('on',showAll||i<step));
+  if(fly){ const c=showAll?OVERVIEW:STEPS[step-1].cam; flyTo(c[0],c[1]); }
+}
+document.getElementById('prev').onclick=()=>{showAll=false;step=Math.max(1,step-1);apply(true);};
+document.getElementById('next').onclick=()=>{showAll=false;step=Math.min(LAST,step+1);apply(true);};
+document.getElementById('all').onclick=()=>{showAll=true;apply(true);};
+document.getElementById('zoomRes').onclick=()=>{ if(!showAll&&step<3) step=3; apply(false);
+  flyTo(V(colX(6),0.95,BZ+1.3),V(colX(6)-1.5,2.7,BZ+4.0)); };
+
+// เลื่อนภาพไปทางซ้าย ไม่ให้แผงข้อความด้านขวาบัง
+function fitView(){
+  camera.aspect=innerWidth/innerHeight;
+  if(innerWidth>900) camera.setViewOffset(innerWidth,innerHeight,195,0,innerWidth,innerHeight); else camera.clearViewOffset();
+  camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight);
+}
+fitView();
+apply(true);
+
+addEventListener('resize',fitView);
+const clock=new THREE.Clock();
+(function loop(){
+  const t=clock.getElapsedTime();
+  if(camGoal){
+    controls.target.lerp(camGoal.target,0.08); camera.position.lerp(camGoal.pos,0.08);
+    if(camera.position.distanceTo(camGoal.pos)<0.02) camGoal=null;
+  }
+  for(const r of rings) if(r.m.visible){ const k=1+0.25*Math.sin(t*5); r.m.scale.set(k,k,k); r.m.material.opacity=0.55+0.4*Math.abs(Math.sin(t*5)); }
+  controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop);
+})();
+</script>
+<script>
+  window.addEventListener('error',e=>{ if(String(e.message).match(/import|module|three|Failed to fetch/i)) document.getElementById('err').style.display='flex'; });
+</script>
+</body>
+</html>
