@@ -3,19 +3,19 @@
 โค้ดทั้งหมดอยู่ในรีโปนี้ `git clone https://github.com/weerapat-s/dmx-hall-console`
 
 ## สิ่งที่ทำเสร็จและทดสอบแล้ว (ในจำลอง)
-- `hall-sim.html`: ซิมห้อง 3D, คอนโซลจอย, ซีน 20 ช่อง (มีตัวอย่าง 8 ซีน), เอฟเฟกต์, เล็ก Beam ด้วยการคลิก, ตัวช่วยทดสอบไฟ (wizard)
+- `web-app/hall-sim.html`: ซิมห้อง 3D, คอนโซลจอย, ซีน 20 ช่อง (มีตัวอย่าง 8 ซีน), เอฟเฟกต์, เล็ก Beam ด้วยการคลิก, ตัวช่วยทดสอบไฟ (wizard)
 - สูตรแปลงค่าตรงกับเว็บ DMX Helper (https://dmx-helper-kk256.web.app/) ที่เทียบแล้ว
-- เฟิร์มแวร์ `dmx_bridge/` ส่ง DMX ที่ขา D3 (Arduino Uno + MAX485) และตอบ PING ได้
+- เฟิร์มแวร์ `firmware/dmx_bridge/` ส่ง DMX ที่ขา D3 (Arduino Uno + MAX485) และตอบ PING ได้
   - โปรโตคอล: serial 57600, เฟรม `0xA5, cmd, len, payload, checksum` (SET 0x01 = startHi,startLo,count,ค่า…; BLACKOUT 0x02; PING 0x03), checksum = (cmd+len+payload) & 0xFF
   - ถ้า host เงียบเกิน 5 วินาที เฟิร์มแวร์จะดับไฟเอง
 
 ## ESP32 (เพิ่ม 2026-12-17, branch feat/esp32-bridge)
-- `dmx_bridge_esp32/` โปรโตคอลเหมือน Uno ทุกอย่าง ต่างที่ baud 115200, รองรับ 512 ช่อง, รับได้ถึง 128 ช่อง/เฟรม
+- `firmware/dmx_bridge_esp32/` โปรโตคอลเหมือน Uno ทุกอย่าง ต่างที่ baud 115200, รองรับ 512 ช่อง, รับได้ถึง 128 ช่อง/เฟรม
 - ส่ง DMX ด้วย UART1 (250k 8N2) ใน FreeRTOS task แยก · BREAK ≈100 µs ทำโดยส่ง 0x00 ที่ 90000 baud, MAB ≈22 µs · ~44 เฟรม/วินาที
 - คอมไพล์ผ่านกับ esp32 core 3.3.12 (esp32, esp32c3, esp32s3) **แต่ยังไม่ได้ทดสอบกับบอร์ดจริงและยังไม่ได้วัดสัญญาณ**
 - แอปมีช่องเลือกบอร์ด (Uno/ESP32) เก็บใน localStorage `hallBoard` · "Arduino จำลอง" ยังเป็น Uno เท่านั้น
 
-## โปรแกรมเดสก์ท็อป v2 (เพิ่ม 2026-12-17, โฟลเดอร์ `desktop/`)
+## โปรแกรมเดสก์ท็อป v2 (เพิ่ม 2026-12-17, โฟลเดอร์ `desktop-app/`)
 - เขียนใหม่ทั้งหมดด้วย Electron + TypeScript + React + Three.js ไม่ได้ห่อ hall-sim.html · ใช้เฟิร์มแวร์ Uno/ESP32 ตัวเดิม
 - ลูปคุมไฟ 60 Hz + serial อยู่ใน main process (หน้าจอค้าง/พังไฟยังออก) · ส่งตามแบนด์วิดท์, PING 2 วิ, ต่อใหม่อัตโนมัติ, ดับไฟก่อนปิด
 - ทดสอบแล้ว: unit test 16 ข้อ (`npm test`) + e2e 24 ขั้นกับบอร์ดจำลอง pty (`npm run e2e`) ผ่านทั้งตอนรันจากโค้ดและตัว .app ที่ build แล้ว
@@ -48,5 +48,5 @@
 
 ## ลำดับที่แนะนำทำต่อ
 1. โหลด `dmx_bridge` กลับ แล้วหาว่า PAR ติดหรือไม่ด้วย controller อื่น
-2. เมื่อมีไฟที่ตอบได้: ปรับ `TEMPLATES`/`fillUnit` ใน `hall-sim.html` ให้ตรงตารางช่องจริง
+2. เมื่อมีไฟที่ตอบได้: ปรับ `TEMPLATES`/`fillUnit` ใน `web-app/hall-sim.html` ให้ตรงตารางช่องจริง
 3. ทดสอบวิซาร์ดกับไฟจริง แล้วค่อยทำจอสัมผัสสไตล์คอนโซล / รองรับ Web MIDI / Enttec DMX USB Pro

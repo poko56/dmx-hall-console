@@ -4,4 +4,4 @@ node_modules/
 Thumbs.db
 
 # ESP32 build output (arduino-cli)
-dmx_bridge_esp32/build/
+firmware/dmx_bridge_esp32/build/

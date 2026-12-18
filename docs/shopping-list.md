@@ -41,4 +41,4 @@
 
 ## ซอฟต์แวร์ (ฟรี)
 - ไม่ต้องติดตั้งไลบรารีเพิ่ม — โค้ด `dmx_bridge` มีตัวส่ง DMX (DmxOutFast) อยู่ในโฟลเดอร์ของมันเอง
-- Chrome หรือ Edge (สำหรับ Web Serial ใน `hall-sim.html`)
+- Chrome หรือ Edge (สำหรับ Web Serial ใน `web-app/hall-sim.html`)

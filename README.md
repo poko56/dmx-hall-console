@@ -8,16 +8,26 @@ Arduino Uno + MAX485 DMX interface over Web Serial.
 
 ## โครงสร้าง
 
+```
+dmx-hall-console/
+├── desktop-app/   ← โปรแกรมเดสก์ท็อป Windows/Mac (ตัวหลัก)
+├── web-app/       ← แอปเว็บรุ่นเดิม (เปิดในเบราว์เซอร์)
+├── firmware/      ← เฟิร์มแวร์บอร์ด Arduino Uno / ESP32
+├── case/          ← กล่องพิมพ์ 3D
+└── docs/          ← แผนต่อสายและรายการซื้อของ
+```
+
 | ที่ | คืออะไร |
 |---|---|
-| `desktop/` | **โปรแกรมเดสก์ท็อป Windows/Mac (เวอร์ชัน 2, เขียนใหม่)** Electron + TypeScript, ระบบคุมไฟทำงานแยกจากหน้าจอ, ภาพ 3D, ซีน 80 ช่อง, Cue list — ดู `desktop/README.md` |
-| `hall-sim.html` | ตัวแอปเว็บรุ่นเดิม (ไฟล์เดียว): ซิมห้อง 3D, จอย, ซีน 20 ช่อง, เอฟเฟกต์, ตัวช่วยทดสอบไฟ, ส่งออก DMX |
-| `app/` | ชุดติดตั้งแอปแบบ Edge `--app` (`Install.ps1`; `index.html` คือสำเนาของ hall-sim) |
-| `dmx_bridge/` | เฟิร์มแวร์ Arduino Uno (`dmx_bridge.ino` + `DmxOutFast`) รับเฟรมจากเว็บแล้วส่ง DMX ที่ขา D3 |
-| `dmx_bridge_esp32/` | เฟิร์มแวร์ ESP32 (ไม่ต้องลงไลบรารี) ส่ง DMX 512 ช่องด้วย UART ฮาร์ดแวร์ ขา TX = GPIO17, DE/RE = GPIO4 (C3: 7/6) |
-| `case/` | ไฟล์ 3D print เคสและตัวสร้าง (`case_generator.py`) |
+| `desktop-app/` | **โปรแกรมเดสก์ท็อป Windows/Mac (เวอร์ชัน 2, เขียนใหม่)** Electron + TypeScript, ระบบคุมไฟทำงานแยกจากหน้าจอ, ภาพ 3D, ซีน 80 ช่อง, Cue list — ดู `desktop-app/README.md` |
+| `web-app/hall-sim.html` | ตัวแอปเว็บรุ่นเดิม (ไฟล์เดียว): ซิมห้อง 3D, จอย, ซีน 20 ช่อง, เอฟเฟกต์, ตัวช่วยทดสอบไฟ, ส่งออก DMX |
+| `web-app/install/` | ชุดติดตั้งแอปเว็บแบบ Edge `--app` (`Install.ps1`; `index.html` คือสำเนาของ hall-sim) |
+| `web-app/stage-sim.html` | ซิมเวทีรุ่นแรก |
+| `firmware/dmx_bridge/` | เฟิร์มแวร์ Arduino Uno (`dmx_bridge.ino` + `DmxOutFast`) รับเฟรมจากคอมแล้วส่ง DMX ที่ขา D3 |
+| `firmware/dmx_bridge_esp32/` | เฟิร์มแวร์ ESP32 (ไม่ต้องลงไลบรารี) ส่ง DMX 512 ช่องด้วย UART ฮาร์ดแวร์ ขา TX = GPIO17, DE/RE = GPIO4 (C3: 7/6) |
+| `firmware/dmx_test_simple/` | สเก็ตช์ทดสอบ DMX แบบง่าย (DmxSimple) |
+| `case/` | ไฟล์ 3D print เคส Uno และตัวสร้าง (`case_generator.py`) · `case/esp32/` กล่อง ESP32 (OpenSCAD + STL) |
 | `docs/` | แผนต่อสาย MAX485/XLR และรายการซื้อของ |
-| `stage-sim.html` | ซิมเวทีรุ่นแรก |
 
 ## ฮาร์ดแวร์
 
@@ -32,9 +42,10 @@ Arduino Uno + MAX485 DMX interface over Web Serial.
 
 ## เริ่มใช้งาน
 
-1. เปิด `hall-sim.html` ใน Edge/Chrome หรือรัน `app/Install.ps1` เพื่อติดตั้งเป็นแอป
-2. โหลดเฟิร์มแวร์ `dmx_bridge/dmx_bridge.ino` ลง Arduino Uno หรือ `dmx_bridge_esp32/dmx_bridge_esp32.ino` ลง ESP32
-   (`arduino-cli compile --upload -p <พอร์ต> --fqbn esp32:esp32:esp32 dmx_bridge_esp32`)
+1. **แนะนำ:** ติดตั้งโปรแกรมเดสก์ท็อปจาก `desktop-app/` (ดูวิธี build ใน `desktop-app/README.md`)
+   หรือใช้แอปเว็บรุ่นเดิม: เปิด `web-app/hall-sim.html` ใน Edge/Chrome หรือรัน `web-app/install/Install.ps1`
+2. โหลดเฟิร์มแวร์ `firmware/dmx_bridge/dmx_bridge.ino` ลง Arduino Uno หรือ `firmware/dmx_bridge_esp32/dmx_bridge_esp32.ino` ลง ESP32
+   (`arduino-cli compile --upload -p <พอร์ต> --fqbn esp32:esp32:esp32 firmware/dmx_bridge_esp32`)
 3. เลือกบอร์ดในช่อง "บอร์ด" ให้ตรงกับที่ต่อ แล้วกดเชื่อมต่อในแอป แล้วใช้โหมดทดสอบ/ตัวช่วยทดสอบทีละดวง
 
 ## สถานะ

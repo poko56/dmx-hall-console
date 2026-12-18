@@ -1,7 +1,7 @@
 # DMX Hall Console 2 (โปรแกรมเดสก์ท็อป)
 
 โปรแกรมคุมไฟเวทีสำหรับ Windows และ Mac เขียนใหม่ทั้งหมด (ไม่ได้ห่อเว็บเดิม) ส่งสัญญาณผ่านบอร์ด Arduino Uno หรือ ESP32 ทาง USB
-ใช้เฟิร์มแวร์ `dmx_bridge` / `dmx_bridge_esp32` ตัวเดิมในรีโปนี้ ไม่ต้องแก้เฟิร์มแวร์
+ใช้เฟิร์มแวร์ `firmware/dmx_bridge` / `firmware/dmx_bridge_esp32` ตัวเดิมในรีโปนี้ ไม่ต้องแก้เฟิร์มแวร์
 
 ## ติดตั้ง
 
@@ -54,7 +54,7 @@
 ต้องมี Node.js 22+
 
 ```bash
-cd desktop && npm install
+cd desktop-app && npm install
 npm start          # build แล้วเปิดโปรแกรม
 npm test           # unit test แกนคุมไฟ + โปรโตคอล
 npm run e2e        # เปิดโปรแกรมจริง + บอร์ดจำลอง (python3) แล้วกดปุ่มจริงบนหน้าจอ 24 ขั้น
