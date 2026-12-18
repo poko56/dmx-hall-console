@@ -1,0 +1,73 @@
+{
+  "name": "dmx-hall-console",
+  "productName": "DMX Hall Console",
+  "version": "2.0.0",
+  "description": "คอนโซลควบคุมไฟเวที DMX สำหรับห้องจัดเลี้ยง",
+  "main": "out/main/main.js",
+  "author": "DMX Hall Console",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs && vite build --config vite.config.mts",
+    "start": "npm run build && electron .",
+    "test": "vitest run --config vitest.config.mts",
+    "typecheck": "tsc --noEmit",
+    "dist:mac": "npm run build && electron-builder --mac dmg zip --arm64 --x64",
+    "dist:win": "npm run build && electron-builder --win nsis --x64",
+    "e2e": "npm run build && node tools/e2e.mjs"
+  },
+  "build": {
+    "appId": "local.dmx-hall-console",
+    "productName": "DMX Hall Console",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "npmRebuild": false,
+    "asarUnpack": [
+      "node_modules/@serialport/**"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DMX Hall Console",
+      "artifactName": "DMX-Hall-Console-Setup-${version}.exe"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "artifactName": "DMX-Hall-Console-${version}-${arch}.${ext}",
+      "hardenedRuntime": false
+    }
+  },
+  "dependencies": {
+    "serialport": "^13.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

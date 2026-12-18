@@ -2,3 +2,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# ESP32 build output (arduino-cli)
+dmx_bridge_esp32/build/
